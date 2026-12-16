@@ -21,13 +21,13 @@ export default function Settings() {
     <div>
       <PageHeader eyebrow="Admin" title="Settings" subtitle="Founders control how the CRM behaves. Every change is written to the audit log." />
       <Tabs className="mb-5" value={section} onChange={setSection} items={[
-        { value: "reports", label: "📊 Daily reports" },
-        { value: "calling", label: "📞 Calling & recording" },
-        { value: "hr", label: "🔗 HR console" },
-        { value: "allocation", label: "🔀 Allocation" },
-        { value: "qualification", label: "✅ Qualification" },
-        { value: "whatsapp", label: "💬 WhatsApp" },
-        { value: "system", label: "⚙️ System" },
+        { value: "reports", label: "Daily reports" },
+        { value: "calling", label: "Calling & recording" },
+        { value: "hr", label: "HR console" },
+        { value: "allocation", label: "Allocation" },
+        { value: "qualification", label: "Qualification" },
+        { value: "whatsapp", label: "WhatsApp" },
+        { value: "system", label: "System" },
       ]} />
       {!q.data ? <Skeleton className="h-96" /> : (
         <AnimatePresence mode="wait">

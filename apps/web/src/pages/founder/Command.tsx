@@ -67,8 +67,8 @@ export default function Command() {
   return (
     <div className="space-y-6">
       {/* ------------------------------------------------ today, live */}
-      <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }} className="noise relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#061a42] via-[#0d3482] to-brand-600 p-6 text-white shadow-lg sm:p-8">
-        <Aurora intensity={0.8} />
+      <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }} className="hero relative overflow-hidden rounded-3xl p-6 sm:p-8">
+        <Aurora intensity={0.25} />
         <div className="pointer-events-none absolute inset-0 grid-bg opacity-20" />
         <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div>
@@ -100,7 +100,7 @@ export default function Command() {
             <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" /><span className="relative inline-flex size-2 rounded-full bg-emerald-400" /></span>
             Live floor
           </p>
-          {team.data ? <LiveFloor people={people} base="/founder" dark /> : <Skeleton className="h-16 bg-white/10" />}
+          {team.data ? <LiveFloor people={people} base="/founder" /> : <Skeleton className="h-16 bg-white/10" />}
         </div>
       </motion.section>
 
@@ -233,9 +233,9 @@ function TargetRing({ value, target }: { value: number; target: number }) {
   return (
     <div className="relative grid shrink-0 place-items-center rounded-full bg-white/10 ring-1 ring-white/15" style={{ width: size + 12, height: size + 12 }}>
       <svg width={size} height={size} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line)" strokeWidth={stroke} />
         <motion.circle
-          cx={size / 2} cy={size / 2} r={r} fill="none" stroke={p >= 1 ? "#34d399" : "#7cc0fa"} strokeWidth={stroke} strokeLinecap="round"
+          cx={size / 2} cy={size / 2} r={r} fill="none" stroke={p >= 1 ? "#059669" : "#1a6ae0"} strokeWidth={stroke} strokeLinecap="round"
           strokeDasharray={c} initial={{ strokeDashoffset: c }} animate={{ strokeDashoffset: c * (1 - p) }} transition={{ duration: 1.4, delay: 0.3 }}
         />
       </svg>

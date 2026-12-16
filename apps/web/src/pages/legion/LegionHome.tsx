@@ -32,9 +32,9 @@ export default function LegionHome() {
 
   return (
     <div className="space-y-6">
-      <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }} className="noise relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#071630] via-[#0b2a66] to-brand-700 p-6 text-white shadow-lg sm:p-8">
-        <Aurora intensity={0.6} />
-        <motion.div className="pointer-events-none absolute -right-10 -bottom-16 opacity-10" animate={{ rotate: [0, 8, 0] }} transition={{ duration: 8, repeat: Infinity }}>
+      <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }} className="hero relative overflow-hidden rounded-3xl p-6 sm:p-8">
+        <Aurora intensity={0.25} />
+        <motion.div className="pointer-events-none absolute -right-10 -bottom-16 text-accent opacity-[0.04]" animate={{ rotate: [0, 8, 0] }} transition={{ duration: 8, repeat: Infinity }}>
           <Swords className="size-72" />
         </motion.div>
         <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">

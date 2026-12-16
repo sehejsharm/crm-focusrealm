@@ -211,13 +211,13 @@ function SideNav({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => v
                 initial={{ opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.03 * i, ease: [0.16, 1, 0.3, 1], duration: 0.5 }}
-                className={cn("relative flex items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] font-semibold transition-colors", isActive ? "text-white" : "text-muted hover:text-fg")}
+                className={cn("relative flex items-center gap-3 rounded-xl px-3 py-2 text-[13.5px] font-medium transition-colors", isActive ? "text-accent-soft-fg" : "text-muted hover:text-fg")}
               >
                 {isActive && (
-                  <motion.span layoutId="nav-active" className="absolute inset-0 rounded-xl bg-gradient-to-r from-brand-600 to-brand-500 shadow-brand" transition={{ type: "spring", stiffness: 420, damping: 34 }} />
+                  <motion.span layoutId="nav-active" className="absolute inset-0 rounded-xl bg-accent-soft" transition={{ type: "spring", stiffness: 420, damping: 34 }} />
                 )}
                 {!isActive && <span className="absolute inset-0 rounded-xl bg-surface-hover opacity-0 transition-opacity group-hover:opacity-100" />}
-                <it.icon className={cn("relative size-[18px] transition-transform group-hover:scale-110", isActive && "drop-shadow")} />
+                <it.icon className={cn("relative size-[18px]", isActive ? "text-accent" : "text-subtle group-hover:text-fg")} />
                 <span className="relative">{it.label}</span>
               </motion.span>
             )}

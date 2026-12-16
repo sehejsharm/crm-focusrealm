@@ -76,7 +76,7 @@ export function IconButton({ className, label, children, ...rest }: ButtonHTMLAt
 export function Card({
   className,
   children,
-  spotlight = true,
+  spotlight = false,
   delay = 0,
   hover = false,
   ...rest
@@ -85,8 +85,8 @@ export function Card({
   return (
     <motion.div
       ref={ref}
-      initial={{ opacity: 0, y: 14, filter: "blur(4px)" }}
-      animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.55, delay, ease: [0.16, 1, 0.3, 1] }}
       whileHover={hover ? { y: -3 } : undefined}
       onMouseMove={(e) => {
@@ -96,7 +96,7 @@ export function Card({
         ref.current.style.setProperty("--my", `${e.clientY - r.top}px`);
       }}
       className={cn(
-        "group/card relative rounded-2xl border border-line bg-surface shadow-sm",
+        "group/card relative rounded-2xl border border-line bg-surface shadow-xs",
         hover && "transition-shadow hover:shadow-md",
         className,
       )}
@@ -115,12 +115,12 @@ export function Card({
 
 export function CardHeader({ title, subtitle, action, icon, className }: { title: ReactNode; subtitle?: ReactNode; action?: ReactNode; icon?: ReactNode; className?: string }) {
   return (
-    <div className={cn("relative flex items-start justify-between gap-3 px-5 pt-4.5 pb-3", className)}>
-      <div className="flex min-w-0 items-center gap-2.5">
-        {icon && <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-soft-fg">{icon}</span>}
+    <div className={cn("relative flex items-start justify-between gap-3 px-5 pt-5 pb-3", className)}>
+      <div className="flex min-w-0 items-start gap-2.5">
+        {icon && <span className="mt-0.5 grid size-4 shrink-0 place-items-center text-subtle [&_svg]:size-4">{icon}</span>}
         <div className="min-w-0">
-          <h3 className="truncate text-[15px] font-semibold tracking-tight text-fg">{title}</h3>
-          {subtitle && <p className="truncate text-xs text-muted">{subtitle}</p>}
+          <h3 className="truncate text-[14px] font-semibold tracking-tight text-fg">{title}</h3>
+          {subtitle && <p className="mt-0.5 truncate text-xs text-subtle">{subtitle}</p>}
         </div>
       </div>
       {action}
@@ -136,13 +136,13 @@ const BADGE: Record<Tone, string> = {
   warning: "bg-warning-soft text-warning",
   danger: "bg-danger-soft text-danger",
   info: "bg-info-soft text-info",
-  neutral: "bg-sunken text-muted ring-1 ring-inset ring-line",
+  neutral: "bg-sunken text-muted",
   violet: "bg-violet-500/10 text-violet-600 dark:text-violet-300",
 };
 
 export function Badge({ tone = "neutral", dot, children, className, pulse }: { tone?: Tone; dot?: boolean; children: ReactNode; className?: string; pulse?: boolean }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap", BADGE[tone], className)}>
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11.5px] font-medium whitespace-nowrap", BADGE[tone], className)}>
       {dot && (
         <span className="relative flex size-1.5">
           {pulse && <span className="absolute inline-flex size-full animate-ping rounded-full bg-current opacity-60" />}
@@ -403,24 +403,24 @@ export function Progress({ value, max = 100, tone = "brand", className, height =
 export function PageHeader({ title, subtitle, actions, eyebrow }: { title: ReactNode; subtitle?: ReactNode; actions?: ReactNode; eyebrow?: ReactNode }) {
   const words = typeof title === "string" ? title.split(" ") : null;
   return (
-    <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
       <div className="min-w-0">
         {eyebrow && (
           <motion.p initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mb-1.5 text-xs font-semibold tracking-[0.14em] text-accent uppercase">
             {eyebrow}
           </motion.p>
         )}
-        <h1 className="text-[26px] leading-tight font-bold tracking-tight text-fg sm:text-[30px]">
+        <h1 className="text-[26px] leading-tight font-semibold tracking-tight text-fg sm:text-[30px]">
           {words
             ? words.map((w, i) => (
-                <motion.span key={i} className="mr-[0.25em] inline-block" initial={{ opacity: 0, y: 14, filter: "blur(6px)" }} animate={{ opacity: 1, y: 0, filter: "blur(0px)" }} transition={{ delay: 0.04 * i, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}>
+                <motion.span key={i} className="mr-[0.25em] inline-block" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.03 * i, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}>
                   {w}
                 </motion.span>
               ))
             : title}
         </h1>
         {subtitle && (
-          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2 }} className="mt-1 text-sm text-muted">
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }} className="mt-1.5 max-w-2xl text-sm text-muted">
             {subtitle}
           </motion.p>
         )}

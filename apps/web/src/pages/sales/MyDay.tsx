@@ -26,10 +26,10 @@ export default function MyDay() {
         initial={{ opacity: 0, y: 16, scale: 0.99 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-        className="noise relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0b2a66] via-brand-700 to-brand-500 p-6 text-white shadow-lg sm:p-8"
+        className="hero relative overflow-hidden rounded-3xl p-6 sm:p-8"
       >
-        <Aurora intensity={0.7} />
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_20%,rgba(255,255,255,0.18),transparent_45%)]" />
+        <Aurora intensity={0.25} />
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_20%,rgba(26,106,224,0.05),transparent_45%)]" />
         <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div>
             <p className="text-sm font-medium text-white/70">{new Intl.DateTimeFormat("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" }).format(new Date())}</p>
@@ -56,10 +56,10 @@ export default function MyDay() {
           <div className="relative mx-auto md:mx-0">
             <div className="relative grid size-40 place-items-center">
               <svg viewBox="0 0 160 160" className="absolute inset-0 -rotate-90">
-                <circle cx="80" cy="80" r="68" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="12" />
+                <circle cx="80" cy="80" r="68" fill="none" stroke="var(--line)" strokeWidth="12" />
                 <motion.circle cx="80" cy="80" r="68" fill="none" stroke="url(#heroRing)" strokeWidth="12" strokeLinecap="round" strokeDasharray={427} initial={{ strokeDashoffset: 427 }} animate={{ strokeDashoffset: 427 * (1 - pct / 100) }} transition={{ duration: 1.8, ease: [0.16, 1, 0.3, 1], delay: 0.3 }} />
                 <defs>
-                  <linearGradient id="heroRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#ffffff" /><stop offset="100%" stopColor="#7cc0fa" /></linearGradient>
+                  <linearGradient id="heroRing" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stopColor="#7cc0fa" /><stop offset="100%" stopColor="#1a6ae0" /></linearGradient>
                 </defs>
               </svg>
               <div className="text-center">

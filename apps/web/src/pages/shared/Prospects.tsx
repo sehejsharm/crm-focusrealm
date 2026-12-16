@@ -120,8 +120,8 @@ export default function Prospects({ scope }: { scope: "mine" | "all" }) {
             items={[
               { value: "all", label: "Everything" },
               { value: "due", label: "Due today" },
-              { value: "hot", label: "🔥 Hottest" },
-              { value: "stale", label: "💤 Gone quiet" },
+              { value: "hot", label: "Hottest" },
+              { value: "stale", label: "Gone quiet" },
               ...(scope === "all" ? [{ value: "unassigned" as const, label: "Unassigned" }] : []),
             ]}
           />
@@ -144,7 +144,7 @@ export default function Prospects({ scope }: { scope: "mine" | "all" }) {
             {/* desktop table */}
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm">
-                <thead className="border-b border-line bg-sunken/70 text-xs text-muted">
+                <thead className="border-b border-line bg-sunken/40">
                   <tr>
                     <th className="px-4 py-3 font-semibold">Prospect</th>
                     <th className="px-3 py-3 font-semibold">Status</th>
@@ -165,8 +165,8 @@ export default function Prospects({ scope }: { scope: "mine" | "all" }) {
                         transition={{ delay: Math.min(i, 20) * 0.015 }}
                         className="group border-b border-line last:border-0 hover:bg-surface-hover"
                       >
-                        <td className="px-4 py-2.5">
-                          <Link to={`${base}/contacts/${c.id}`} className="flex items-center gap-3">
+                        <td className="max-w-[300px] px-4 py-2.5">
+                          <Link to={`${base}/contacts/${c.id}`} className="flex min-w-0 items-center gap-3">
                             <Avatar name={c.full_name} hue={200 + (c.full_name.length * 9) % 40} size={34} />
                             <span className="min-w-0">
                               <span className="block truncate font-semibold text-fg group-hover:text-accent">{c.full_name}</span>
@@ -199,8 +199,8 @@ export default function Prospects({ scope }: { scope: "mine" | "all" }) {
                         )}
                         <td className="px-4 py-2.5 text-right">
                           <div className="flex items-center justify-end gap-2">
-                            <Button size="sm" variant="soft" icon={<Route className="size-3.5" />} onClick={() => setMoving(c)}>Move</Button>
-                            {(scope === "mine" || c.owner_id === user?.id || manager) && <CallButton size="sm" contact={c} />}
+                            <Button size="sm" variant="ghost" icon={<Route className="size-4" />} onClick={() => setMoving(c)}>Move</Button>
+                            {(scope === "mine" || c.owner_id === user?.id || manager) && <CallButton size="sm" contact={c} label="" />}
                           </div>
                         </td>
                       </motion.tr>
@@ -221,7 +221,7 @@ export default function Prospects({ scope }: { scope: "mine" | "all" }) {
                       <span className="mt-1 flex gap-1"><Badge tone={STATUS_TONE[c.status] ?? "neutral"}>{label(c.status)}</Badge></span>
                     </span>
                   </Link>
-                  <Button size="sm" variant="soft" aria-label={`Move ${c.full_name} to another step`} icon={<Route className="size-3.5" />} onClick={() => setMoving(c)}>Move</Button>
+                  <Button size="sm" variant="ghost" aria-label={`Move ${c.full_name} to another step`} icon={<Route className="size-4" />} onClick={() => setMoving(c)}>Move</Button>
                   <CallButton size="sm" contact={c} label="" />
                 </div>
               ))}

@@ -308,3 +308,38 @@ main code,
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ------------------------------------------------------------------------
+   Calm banner: the greeting panel at the top of each home page. A light
+   surface with a faint brand wash instead of a dark blue slab. Written
+   outside the Tailwind layers so it re-maps the banner's white-on-blue
+   classes to the normal text and surface colours. */
+.hero {
+  background:
+    radial-gradient(120% 140% at 100% 0%, color-mix(in oklab, var(--brand) 10%, transparent) 0%, transparent 55%),
+    var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.04);
+}
+.hero .text-white { color: var(--fg); }
+.hero :is(.text-white\/80, .text-white\/75, .text-white\/70, .text-white\/65, .text-white\/60) { color: var(--fg-muted); }
+.hero :is(.text-white\/50, .text-white\/40) { color: var(--fg-subtle); }
+.hero :is(.bg-white\/10, .bg-white\/15, .bg-white\/20) { background-color: var(--surface-sunken); }
+.hero :is(.hover\:bg-white\/20, .hover\:bg-white\/25):hover { background-color: var(--surface-hover); }
+.hero :is(.border-white\/15, .border-white\/20) { border-color: var(--line); }
+.hero :is(.ring-white\/15, .ring-white\/25) { --tw-ring-color: var(--line); }
+.hero .backdrop-blur { backdrop-filter: none; }
+.hero .bg-white { background-color: var(--brand); color: #fff; }
+.hero .bg-white :is(.text-brand-700, .text-amber-500) { color: #fff; }
+.hero .bg-white.text-brand-700 { color: #fff; }
+
+/* Table headings everywhere: small, spaced capitals in a quiet colour. */
+thead th {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--fg-subtle);
+  white-space: nowrap;
+}

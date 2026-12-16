@@ -397,29 +397,25 @@ export function Stat({ label, value, suffix, prefix, decimals, icon, trend, foot
       initial={{ opacity: 0, y: 16, scale: 0.98 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.6, delay, ease: EASE }}
-      whileHover={{ y: -3 }}
-      className={cn(
-        "group relative overflow-hidden rounded-2xl border p-4 shadow-sm transition-shadow hover:shadow-md",
-        accent ? "border-transparent bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 text-white" : "border-line bg-surface",
-      )}
+      className="group relative overflow-hidden rounded-2xl border border-line bg-surface p-5 shadow-xs"
     >
-      {accent && <div className="pointer-events-none absolute -top-10 -right-10 size-40 rounded-full bg-white/15 blur-2xl transition-transform duration-700 group-hover:scale-125" />}
-      <div className="relative flex items-center justify-between">
-        <p className={cn("text-[12.5px] font-semibold", accent ? "text-white/80" : "text-muted")}>{label}</p>
-        {icon && <span className={cn("grid size-8 place-items-center rounded-xl transition-transform group-hover:scale-110 group-hover:rotate-6", accent ? "bg-white/15 text-white" : "bg-accent-soft text-accent-soft-fg")}>{icon}</span>}
+      {accent && <span className="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-brand-400 to-brand-600" />}
+      <div className="relative flex items-center justify-between gap-2">
+        <p className="truncate text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">{label}</p>
+        {icon && <span className="grid size-4 shrink-0 place-items-center text-subtle [&_svg]:size-4">{icon}</span>}
       </div>
-      <div className="relative mt-2 flex items-end gap-2">
-        <span className={cn("text-[28px] leading-none font-bold tracking-tight", accent ? "text-white" : "text-fg")}>
+      <div className="relative mt-2.5 flex items-end gap-2">
+        <span className={cn("text-[28px] leading-none font-semibold tracking-tight", accent ? "text-accent" : "text-fg")}>
           <Counter value={value} suffix={suffix} prefix={prefix} decimals={decimals} />
         </span>
         {trend && (
-          <span className={cn("mb-0.5 rounded-md px-1.5 py-0.5 text-[11px] font-bold", accent ? "bg-white/15 text-white" : trend.good ? "bg-success-soft text-success" : "bg-danger-soft text-danger")}>
+          <span className={cn("mb-0.5 text-[11.5px] font-semibold", trend.good ? "text-success" : "text-danger")}>
             {trend.value > 0 ? "▲" : trend.value < 0 ? "▼" : "•"} {Math.abs(trend.value)}%
           </span>
         )}
       </div>
-      {spark && spark.length > 1 && <Sparkline values={spark} className="mt-2" color={accent ? "#ffffff" : "var(--series-1)"} />}
-      {foot && <div className={cn("relative mt-2 text-xs", accent ? "text-white/75" : "text-muted")}>{foot}</div>}
+      {spark && spark.length > 1 && <Sparkline values={spark} className="mt-3" color="var(--series-1)" />}
+      {foot && <div className="relative mt-2 text-xs text-muted">{foot}</div>}
     </motion.div>
   );
 }
