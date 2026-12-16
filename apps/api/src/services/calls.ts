@@ -456,3 +456,77 @@ export async function reviewCall(user: AuthUser, id: string, review: { verdict: 
   await notify(call.user_id, "review", `Your call ${call.call_code} was reviewed`, review.note ?? null, `/sales/calls/${id}`);
   return call;
 }
+
+// ------------------------------------------------- calls logged by hand
+
+export interface ManualCallInput {
+  /** When the calls were made (defaults to now). Today or the last 7 days. */
+  at?: string | null;
+  entries: { contactId: string; outcome: Outcome; notes?: string | null; minutes?: number | null }[];
+}
+
+/**
+ * Calls made without the Call button (cold calls from a personal phone, a
+ * founder's outreach): each becomes a normal call record (mode "manual",
+ * no recording) with its outcome, so it counts in every view and report.
+ */
+export async function logManualCalls(user: AuthUser, input: ManualCallInput) {
+  if (!input.entries.length) throw badRequest("Pick who you called");
+  const at = input.at ? new Date(input.at) : new Date();
+  if (Number.isNaN(at.getTime())) throw badRequest("That date isn't right");
+  if (at.getTime() > Date.now() + 5 * 60_000) throw badRequest("Calls can't be logged in the future");
+  if (at.getTime() < Date.now() - 8 * 86_400_000) throw badRequest("Log calls from the last 7 days");
+  const logged: { callId: string; contactId: string }[] = [];
+  for (const [i, e] of input.entries.entries()) {
+    const c = await getContactRow(e.contactId);
+    if (user.role !== "founder" && user.role !== "sales_head" && !canWork(user, c)) {
+      throw forbidden(`${c.full_name} isn't one of your prospects`);
+    }
+    // A minute apart, in the order they were picked, so the list keeps that order.
+    const when = new Date(at.getTime() - (input.entries.length - 1 - i) * 60_000);
+    const code = await nextCallCode();
+    const call = await db.one<{ id: string }>(
+      `insert into crm_calls (call_code, contact_id, user_id, mode, provider, phone_dialed, status, started_at, ended_at, recording_status)
+       values ($1, $2, $3, 'manual', 'manual', $4, 'completed', $5, $5, 'none') returning id`,
+      [code, c.id, user.id, c.phone_key, when.toISOString()],
+    );
+    await db.query(
+      `update crm_contacts set call_count = call_count + 1,
+         last_contacted_at = greatest(coalesce(last_contacted_at, $2::timestamptz), $2::timestamptz),
+         status = case when status in ('new', 'returned') then 'outreach' else status end, updated_at = now()
+       where id = $1`,
+      [c.id, when.toISOString()],
+    );
+    await logOutcome(user, call.id, { outcome: e.outcome, notes: e.notes ?? null });
+    await db.query(`update crm_calls set duration_sec = $2, ended_at = started_at + make_interval(secs => coalesce($2, 0)) where id = $1`, [
+      call.id,
+      e.minutes ? Math.round(e.minutes * 60) : null,
+    ]);
+    logged.push({ callId: call.id, contactId: c.id });
+  }
+  await audit({ id: user.id, label: user.full_name }, "calls.logged_by_hand", "user", user.id, { count: logged.length, at: at.toISOString() });
+  broadcast({ type: "call.updated", data: { manual: true, userId: user.id } });
+  return { logged: logged.length };
+}
+
+/** Who made how many calls in a window, including calls logged by hand. */
+export async function callsByPerson(user: AuthUser, f: { from: string; to: string }) {
+  const params: unknown[] = [f.from, f.to];
+  let mine = "";
+  if (user.role === "sales_rep") {
+    params.push(user.id);
+    mine = `and k.user_id = $${params.length}`;
+  }
+  params.push(CONNECTED);
+  return db.many(
+    `select u.id, u.full_name, u.avatar_hue, u.role,
+       count(*)::int as total,
+       count(*) filter (where k.mode = 'manual')::int as manual,
+       count(*) filter (where k.outcome = any($${params.length}::text[]))::int as connected,
+       count(distinct k.contact_id)::int as people
+     from crm_calls k join crm_users u on u.id = k.user_id
+     where k.started_at >= $1 and k.started_at < $2 and k.status <> 'cancelled' ${mine}
+     group by u.id order by total desc`,
+    params,
+  );
+}

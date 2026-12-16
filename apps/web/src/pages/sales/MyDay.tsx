@@ -1,9 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
-import { AlarmClock, ArrowRight, Flame, Medal, Mic, PhoneCall, PhoneIncoming, Rocket, Sparkles, Timer, Trophy, Zap } from "lucide-react";
+import { AlarmClock, ArrowRight, ClipboardCheck, Flame, Medal, Mic, PhoneCall, PhoneIncoming, Rocket, Sparkles, Timer, Trophy, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { CallButton } from "../../components/call";
+import { openLogCalls } from "../../components/logcalls";
 import { ScoreRing, Stat } from "../../components/charts";
 import { Aurora, Counter } from "../../components/motion";
 import { Avatar, Badge, Card, CardHeader, Empty, Skeleton, Stagger, staggerItem } from "../../components/ui";
@@ -48,6 +49,9 @@ export default function MyDay() {
             <Link to="/sales/sprint" className="group mt-5 inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-3 text-sm font-bold text-brand-700 shadow-lg transition hover:shadow-xl active:scale-[0.98]">
               <Zap className="size-4 text-amber-500" /> Start a Call Sprint <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
             </Link>
+            <button type="button" onClick={openLogCalls} className="mt-5 ml-2 inline-flex items-center gap-2 rounded-2xl bg-white/15 px-4 py-3 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/25 active:scale-[0.98]">
+              <ClipboardCheck className="size-4" /> Log calls I made
+            </button>
           </div>
           <div className="relative mx-auto md:mx-0">
             <div className="relative grid size-40 place-items-center">

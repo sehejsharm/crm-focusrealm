@@ -11,8 +11,7 @@ import { addStep, deleteStep, journey, listSteps, moveToStep, shiftStep, updateS
 import { countPool, inactivityFlags, poolFacets, previewAllocation, reassignContact, runAllocation } from "../services/allocation.js";
 import {
   attachRecording, recordingsInbox, callDetail, completeRecordingUpload, listCalls, logOutcome, OUTCOMES, recordingPlaybackUrl, recordingUploadTarget,
-  reviewCall, startCall, streamRecording, updateCallStatus,
-} from "../services/calls.js";
+  reviewCall, startCall, streamRecording, updateCallStatus, logManualCalls, callsByPerson } from "../services/calls.js";
 import {
   addNote, canView, changeStatus, closeContact, contactDetail, createContact, decideHandoff, facets, getContactRow, importContacts, listContacts,
   moveStage, STAGES, STATUSES, submitHandoff, updateContact,
@@ -447,6 +446,11 @@ api.get("/calls", async (req, res) => {
   res.json(await listCalls(req.user!, f));
 });
 
+api.get("/calls/by-person", async (req, res) => {
+  const f = parse(z.object({ from: z.string().max(40), to: z.string().max(40) }), req.query);
+  res.json({ people: await callsByPerson(req.user!, f) });
+});
+
 api.get("/calls/live", async (req, res) => {
   const call = await db.maybe(
     `select k.id, k.call_code, k.status, k.mode, k.started_at, k.phone_dialed, c.full_name as contact_name, co.name as company_name
@@ -476,6 +480,21 @@ api.get("/calls/:id", async (req, res) => res.json(await callDetail(req.user!, p
 api.post("/calls/:id/status", async (req, res) => {
   const body = parse(z.object({ status: z.enum(["ringing", "in_progress", "completed", "cancelled"]) }), req.body);
   res.json({ call: await updateCallStatus(req.user!, parse(zId, req.params.id), body.status) });
+});
+
+/** Calls made without the Call button: how many, who, and how each went. */
+api.post("/calls/manual", async (req, res) => {
+  const body = parse(
+    z.object({
+      at: z.string().max(40).optional().nullable(),
+      entries: z
+        .array(z.object({ contactId: zId, outcome: z.enum(OUTCOMES), notes: z.string().max(2000).optional().nullable(), minutes: z.number().min(0).max(240).optional().nullable() }))
+        .min(1)
+        .max(200),
+    }),
+    req.body,
+  );
+  res.json(await logManualCalls(req.user!, body));
 });
 
 api.post("/calls/:id/outcome", async (req, res) => {

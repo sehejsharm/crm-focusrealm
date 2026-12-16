@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ReactNode } from "react";
 import { GuideGate } from "./components/guide";
+import { LogCallsHost } from "./components/logcalls";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { BrandLoader } from "./components/brand";
 import { CallProvider } from "./components/call";
@@ -90,6 +91,7 @@ export default function App() {
                       <Route path="*" element={<Home />} />
                     </Routes>
                     <GuideGate />
+                    <LogCallsHost />
                   </Suspense>
                 </CallProvider>
               </LiveProvider>
