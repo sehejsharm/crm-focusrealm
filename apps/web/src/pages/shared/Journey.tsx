@@ -1,6 +1,6 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { AnimatePresence, motion } from "motion/react";
-import { CalendarClock, ChevronRight, KanbanSquare, Plus, Route, Search, Settings2, Trophy, Users, XCircle } from "lucide-react";
+import { motion } from "motion/react";
+import { KanbanSquare, Plus, Route, Search, SlidersHorizontal, Users } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CallButton } from "../../components/call";
@@ -11,7 +11,7 @@ import { api, qs } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { ago, cn, fmtDate, fmtDateTime } from "../../lib/format";
 import { BoardView } from "./Pipeline";
-import { AddProspect, Temperature } from "./Prospects";
+import { AddProspect } from "./Prospects";
 
 interface Lead {
   id: string;
@@ -53,12 +53,13 @@ interface JourneyData {
 
 const VIEW_KEY = "fr.pipeline.view";
 const MEET_STAGE: Record<string, string> = { meet_1: "legion_meet_1", meet_2: "legion_meet_2", meet_3: "legion_meet_3" };
+const MEET_LABEL: Record<string, string> = { legion_meet_1: "Meeting 1", legion_meet_2: "Meeting 2", legion_meet_3: "Meeting 3" };
 
 /**
  * The pipeline as a journey: where every lead is, from Prospect to Contract
- * signed. A rail of steps with counts and conversion on top (tap one to
- * filter), then each lead with its own progress track and the dates it
- * reached each step. The old board is one tap away.
+ * signed. A quiet row of stages with counts and conversion (tap one to
+ * filter), then each lead with its stage, progress, people and next step.
+ * The board is one tap away.
  */
 export default function Journey() {
   const [view, setView] = useState<"journey" | "board">(() => {
@@ -95,7 +96,7 @@ function JourneyView({ switcher }: { switcher: ReactNode }) {
   const [sort, setSort] = useState<"advanced" | "recent" | "waiting" | "name">("advanced");
   const [pages, setPages] = useState(1);
   const [moving, setMoving] = useState<Lead | null>(null);
-  const [editing, setEditing] = useState<{ after?: string | null } | null>(null);
+  const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setDq(q), 300);
@@ -110,7 +111,7 @@ function JourneyView({ switcher }: { switcher: ReactNode }) {
   const steps = d?.steps ?? [];
   const indexOf = useMemo(() => new Map(steps.map((s, i) => [s.id, i])), [steps]);
 
-  // How many leads reached each step or beyond (for conversion between steps).
+  // How many leads reached each step or beyond (conversion between steps).
   const reached = useMemo(() => {
     const out: number[] = [];
     let acc = 0;
@@ -125,8 +126,8 @@ function JourneyView({ switcher }: { switcher: ReactNode }) {
   const open = Object.values(d?.counts ?? {}).reduce((a, b) => a + b, 0) - wonCount;
   const meetIdx = steps.findIndex((s) => s.system_key === "meet_1");
   const inMeetings = meetIdx >= 0 ? steps.slice(meetIdx, -1).reduce((a, s) => a + (d?.counts[s.id] ?? 0), 0) : 0;
-  const winRate = wonCount + (d?.lost ?? 0) ? Math.round((wonCount / (wonCount + (d?.lost ?? 0))) * 100) : null;
-  const maxCount = Math.max(1, ...steps.map((s) => d?.counts[s.id] ?? 0));
+  const lost = d?.lost ?? 0;
+  const winRate = wonCount + lost ? Math.round((wonCount / (wonCount + lost)) * 100) : null;
   const activeStep = steps.find((s) => s.id === step);
 
   return (
@@ -134,194 +135,163 @@ function JourneyView({ switcher }: { switcher: ReactNode }) {
       <PageHeader
         eyebrow="Pipeline"
         title="Deal journey"
-        subtitle="Where every lead is, from first call to signed contract. Tap a step to see who's on it."
+        subtitle="Every lead, from first call to signed contract."
         actions={
           <div className="flex flex-wrap items-center gap-2">
             {switcher}
-            {!rep && <Tabs value={scope} onChange={setScope} items={[{ value: "all", label: "Whole team" }, { value: "mine", label: "Mine" }]} />}
-            {founder && <Button variant="secondary" icon={<Settings2 className="size-4" />} onClick={() => setEditing({})}>Edit steps</Button>}
+            {founder && <Button variant="ghost" icon={<SlidersHorizontal className="size-4" />} onClick={() => setEditing(true)}>Edit steps</Button>}
             <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setAdding(true)}>Add prospect</Button>
           </div>
         }
       />
 
-      {/* Headline numbers */}
-      <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Open deals" value={open} tone="brand" />
-        <Stat label="In meetings & proposals" value={inMeetings} tone="violet" />
-        <Stat label={won?.label ?? "Contract signed"} value={wonCount} tone="emerald" icon={<Trophy className="size-4" />} />
-        <Stat label="Win rate (won vs lost)" value={winRate} suffix="%" tone="slate" />
-      </div>
+      {/* Headline numbers: one quiet strip */}
+      <Card className="mb-6 grid grid-cols-2 divide-line p-0 max-lg:divide-y lg:grid-cols-4 lg:divide-x" spotlight={false}>
+        <Figure label="Open deals" value={open} />
+        <Figure label="In meetings & proposals" value={inMeetings} className="max-lg:border-l max-lg:border-line" />
+        <Figure label={won?.label ?? "Contract signed"} value={wonCount} accent="#059669" />
+        <Figure label="Win rate" value={winRate} suffix="%" hint="Won vs lost" className="max-lg:border-l max-lg:border-line" />
+      </Card>
 
-      {/* The rail of steps */}
-      <Card className="mb-5 overflow-hidden p-0" spotlight={false}>
-        <div className="flex items-center justify-between gap-3 px-5 pt-4">
-          <p className="text-[13px] font-semibold text-fg">The journey</p>
-          {step && <button onClick={() => setStep(null)} className="text-xs font-semibold text-accent hover:underline">Show everyone</button>}
+      {/* Stages */}
+      <div className="mb-3 flex items-baseline justify-between gap-3">
+        <p className="text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">Stages</p>
+        <div className="flex items-center gap-4 text-xs font-semibold">
+          {step && <button onClick={() => setStep(null)} className="text-muted hover:text-fg">Show all</button>}
+          {founder && <button onClick={() => setEditing(true)} className="flex items-center gap-1 text-accent hover:underline"><Plus className="size-3.5" />Add a step</button>}
         </div>
-        <div className="scroll-x-fade overflow-x-auto px-5 pt-3 pb-5">
-          <div className="flex min-w-max items-stretch">
+      </div>
+      <Card className="mb-8 overflow-hidden p-0" spotlight={false}>
+        <div className="scroll-x-fade overflow-x-auto">
+          <div className="flex min-w-max divide-x divide-line lg:min-w-0">
             {data.isLoading && !d
-              ? Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="mr-3 h-32 w-40" />)
+              ? Array.from({ length: 8 }).map((_, i) => <div key={i} className="flex-1 p-5"><Skeleton className="h-16 min-w-24" /></div>)
               : steps.map((s, i) => (
-                  <div key={s.id} className="flex items-stretch">
-                    {i > 0 && (
-                      <Connector
-                        rate={reached[i - 1] ? Math.round((reached[i] / reached[i - 1]) * 100) : null}
-                        onAdd={founder && s.system_key !== "prospect" ? () => setEditing({ after: steps[i - 1].id }) : undefined}
-                        from={steps[i - 1].color}
-                        to={s.color}
-                      />
-                    )}
-                    <StepCard step={s} count={d?.counts[s.id] ?? 0} max={maxCount} active={step === s.id} dim={!!step && step !== s.id} onClick={() => setStep(step === s.id ? null : s.id)} index={i} />
-                  </div>
+                  <StageColumn
+                    key={s.id}
+                    step={s}
+                    count={d?.counts[s.id] ?? 0}
+                    rate={i > 0 && reached[i - 1] ? Math.round((reached[i] / reached[i - 1]) * 100) : null}
+                    active={step === s.id}
+                    dim={!!step && step !== s.id}
+                    onClick={() => setStep(step === s.id ? null : s.id)}
+                    index={i}
+                  />
                 ))}
             {d && (
-              <>
-                <div className="w-6" />
-                <motion.button
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  onClick={() => setStep(step === "lost" ? null : "lost")}
-                  className={cn("flex w-32 flex-col justify-between rounded-2xl border border-dashed p-3.5 text-left transition", step === "lost" ? "border-danger bg-danger-soft" : "border-line-strong hover:bg-surface-hover", step && step !== "lost" && "opacity-50")}
-                >
-                  <span className="flex items-center gap-1.5 text-xs font-semibold text-muted"><XCircle className="size-3.5" /> Lost</span>
-                  <span className="text-2xl font-bold text-fg tabular-nums"><Counter value={d.lost} /></span>
-                  <span className="text-[11px] text-subtle">Not going ahead</span>
-                </motion.button>
-              </>
+              <StageColumn
+                step={{ id: "lost", system_key: null, label: "Lost", description: "Not going ahead", color: "#94a3b8", position: 99999 }}
+                count={lost}
+                rate={null}
+                active={step === "lost"}
+                dim={!!step && step !== "lost"}
+                onClick={() => setStep(step === "lost" ? null : "lost")}
+                index={steps.length}
+                muted
+              />
             )}
           </div>
         </div>
       </Card>
 
       {/* Find and filter */}
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <div className="min-w-0 flex-1 basis-64">
-          <Input icon={<Search className="size-4" />} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a lead by name, company, phone, city…" />
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <div className="min-w-0 flex-1 basis-72">
+          <Input icon={<Search className="size-4" />} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find a lead: name, company, phone, city" className="h-11 rounded-2xl" />
         </div>
+        {!rep && <Tabs value={scope} onChange={setScope} items={[{ value: "all", label: "Everyone" }, { value: "mine", label: "Mine" }]} />}
         {!rep && (
-          <Select value={owner} onChange={(e) => setOwner(e.target.value)} className="w-auto min-w-40">
-            <option value="">Anyone's leads</option>
+          <Select value={owner} onChange={(e) => setOwner(e.target.value)} className="h-11 w-auto min-w-40 rounded-2xl">
+            <option value="">Any owner</option>
             {(people.data?.users ?? []).filter((u) => u.status === "active" && u.role !== "founder").map((u) => <option key={u.id} value={u.id}>{u.full_name}</option>)}
           </Select>
         )}
-        <Select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="w-auto min-w-40">
-          <option value="advanced">Furthest along first</option>
+        <Select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)} className="h-11 w-auto min-w-44 rounded-2xl">
+          <option value="advanced">Furthest along</option>
           <option value="recent">Recently in touch</option>
           <option value="waiting">Waiting longest</option>
           <option value="name">Name A–Z</option>
         </Select>
       </div>
-      <p className="mb-3 flex flex-wrap items-center gap-2 text-sm text-muted">
-        <b className="text-fg tabular-nums">{(d?.total ?? 0).toLocaleString("en-IN")}</b> {step === "lost" ? "lost leads" : "leads"}
-        {activeStep && (
-          <span className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold text-white" style={{ background: activeStep.color }}>
-            {activeStep.label}
-            <button aria-label="Clear step filter" onClick={() => setStep(null)} className="opacity-80 hover:opacity-100">×</button>
-          </span>
-        )}
-        {dq && <span>matching “{dq}”</span>}
-        <span className="hidden text-xs text-subtle md:inline">· Tap Move on any lead to put it on another step</span>
-      </p>
 
       {/* The leads */}
-      {data.isLoading && !d ? (
-        <div className="space-y-2">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-24" />)}</div>
-      ) : !d?.rows.length ? (
-        <Card><Empty icon={<Users className="size-6" />} title={dq ? `Nobody matches “${dq}”` : "No leads on this step"} body={dq ? "Try part of the name, the company or the phone number." : "When a lead reaches it, they show up here."} /></Card>
-      ) : (
-        <div className="space-y-2">
-          <AnimatePresence initial={false}>
-            {d.rows.map((l, i) => (
-              <LeadRow key={l.id} lead={l} steps={steps} index={indexOf.get(l.step_id ?? "") ?? -1} delay={Math.min(i, 12) * 0.025} onOpen={() => nav(`/${user?.portal}/contacts/${l.id}`)} onMove={() => setMoving(l)} />
-            ))}
-          </AnimatePresence>
-          {d.rows.length < d.total && (
-            <div className="pt-2 text-center">
-              <Button variant="secondary" loading={data.isFetching} onClick={() => setPages((p) => p + 1)}>Show more ({(d.total - d.rows.length).toLocaleString("en-IN")} left)</Button>
-            </div>
-          )}
+      <Card className="overflow-hidden p-0" spotlight={false}>
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+          <p className="text-sm text-muted">
+            <b className="font-semibold text-fg tabular-nums">{(d?.total ?? 0).toLocaleString("en-IN")}</b>{" "}
+            {step === "lost" ? "lost leads" : activeStep ? <>on <span className="font-semibold text-fg">{activeStep.label}</span></> : "leads"}
+            {dq && <> matching “{dq}”</>}
+          </p>
+          <p className="hidden text-xs text-subtle sm:block">Move puts a lead on any step</p>
         </div>
-      )}
+        <div className="hidden grid-cols-[minmax(0,1.4fr)_minmax(0,1.3fr)_minmax(0,0.8fr)_minmax(0,1fr)_auto] gap-6 border-b border-line bg-sunken/40 px-5 py-2.5 text-[11px] font-semibold tracking-[0.12em] text-subtle uppercase lg:grid">
+          <span>Lead</span><span>Stage</span><span>Owner</span><span>Next</span><span className="w-[124px]" />
+        </div>
+        {data.isLoading && !d ? (
+          <div className="divide-y divide-line">{Array.from({ length: 6 }).map((_, i) => <div key={i} className="px-5 py-4"><Skeleton className="h-10" /></div>)}</div>
+        ) : !d?.rows.length ? (
+          <Empty icon={<Users className="size-6" />} title={dq ? `Nobody matches “${dq}”` : "No leads here"} body={dq ? "Try part of the name, the company or the phone number." : "When a lead reaches this step, it shows up here."} />
+        ) : (
+          <div className="divide-y divide-line">
+            {d.rows.map((l, i) => (
+              <LeadRow key={l.id} lead={l} steps={steps} index={indexOf.get(l.step_id ?? "") ?? -1} delay={Math.min(i, 10) * 0.02} onOpen={() => nav(`/${user?.portal}/contacts/${l.id}`)} onMove={() => setMoving(l)} />
+            ))}
+          </div>
+        )}
+        {d && d.rows.length < d.total && (
+          <div className="border-t border-line p-4 text-center">
+            <Button variant="ghost" loading={data.isFetching} onClick={() => setPages((p) => p + 1)}>Show more · {(d.total - d.rows.length).toLocaleString("en-IN")} left</Button>
+          </div>
+        )}
+      </Card>
 
       <MoveToStep open={!!moving} onClose={() => setMoving(null)} contact={moving} currentStepId={moving?.step_id} />
-      {founder && <StepsEditor open={!!editing} onClose={() => setEditing(null)} addAfter={editing?.after} />}
+      {founder && <StepsEditor open={editing} onClose={() => setEditing(false)} />}
       <AddProspect open={adding} onClose={() => setAdding(false)} />
     </div>
   );
 }
 
-function Stat({ label, value, suffix, tone, icon }: { label: string; value: number | null; suffix?: string; tone: "brand" | "violet" | "emerald" | "slate"; icon?: ReactNode }) {
-  const bar = { brand: "from-brand-400 to-brand-600", violet: "from-indigo-400 to-violet-600", emerald: "from-emerald-400 to-emerald-600", slate: "from-slate-300 to-slate-500" }[tone];
+function Figure({ label, value, suffix, hint, accent, className }: { label: string; value: number | null; suffix?: string; hint?: string; accent?: string; className?: string }) {
   return (
-    <Card className="relative overflow-hidden p-4" spotlight={false}>
-      <span className={cn("absolute inset-x-0 top-0 h-1 bg-gradient-to-r", bar)} />
-      <p className="flex items-center gap-1.5 text-xs font-semibold text-muted">{icon}{label}</p>
-      <p className="mt-1 text-2xl font-bold text-fg tabular-nums md:text-3xl">{value == null ? "—" : <Counter value={value} suffix={suffix} />}</p>
-    </Card>
-  );
-}
-
-function StepCard({ step, count, max, active, dim, onClick, index }: { step: JourneyStep; count: number; max: number; active: boolean; dim: boolean; onClick: () => void; index: number }) {
-  return (
-    <motion.button
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: dim ? 0.5 : 1, y: 0 }}
-      transition={{ delay: index * 0.04, ease: [0.16, 1, 0.3, 1], duration: 0.5 }}
-      whileHover={{ y: -3 }}
-      onClick={onClick}
-      title={step.description ?? undefined}
-      className={cn("relative flex w-[136px] flex-col overflow-hidden rounded-2xl border bg-surface p-3.5 text-left transition-shadow md:w-[146px]", active ? "shadow-lg" : "border-line hover:shadow-md")}
-      style={active ? { borderColor: step.color, boxShadow: `0 10px 30px -12px ${step.color}` } : undefined}
-    >
-      <span className="absolute inset-x-0 top-0 h-1" style={{ background: step.color }} />
-      <span className="flex items-center gap-1.5 text-xs font-semibold text-muted">
-        <span className="size-2 rounded-full" style={{ background: step.color }} />
-        <span className="truncate">{step.label}</span>
-      </span>
-      <span className="mt-1.5 text-[28px] leading-none font-bold text-fg tabular-nums"><Counter value={count} /></span>
-      <span className="mt-3 h-1.5 overflow-hidden rounded-full bg-sunken">
-        <motion.span className="block h-full rounded-full" style={{ background: step.color }} initial={{ width: 0 }} animate={{ width: `${Math.max(count ? 4 : 0, (count / max) * 100)}%` }} transition={{ duration: 0.9, delay: 0.2 + index * 0.04 }} />
-      </span>
-      {!step.system_key && <span className="mt-2 text-[10.5px] font-semibold text-subtle">Your step</span>}
-      {active && <motion.span layoutId="step-active" className="absolute inset-0 rounded-2xl ring-2" style={{ ["--tw-ring-color" as string]: step.color }} />}
-    </motion.button>
-  );
-}
-
-function Connector({ rate, onAdd, from, to }: { rate: number | null; onAdd?: () => void; from: string; to: string }) {
-  return (
-    <div className="group relative flex w-12 shrink-0 flex-col items-center justify-center md:w-12">
-      <span className="absolute top-1/2 right-1 left-1 h-0.5 -translate-y-1/2 rounded-full opacity-60" style={{ background: `linear-gradient(90deg, ${from}, ${to})` }} />
-      <motion.span className="absolute top-1/2 left-1 size-1.5 -translate-y-1/2 rounded-full" style={{ background: to }} animate={{ left: ["8%", "88%"], opacity: [0, 1, 0] }} transition={{ repeat: Infinity, duration: 2.2, ease: "easeInOut" }} />
-      {rate != null && <span className="relative -mt-9 rounded-full bg-surface px-1.5 text-[10.5px] font-semibold text-muted tabular-nums">{rate}%</span>}
-      {onAdd && (
-        <button
-          onClick={onAdd}
-          aria-label="Add a step here"
-          title="Add a step here"
-          className="relative mt-9 grid size-6 place-items-center rounded-full border border-dashed border-brand-400 bg-surface text-accent opacity-60 transition hover:scale-110 hover:opacity-100 pointer-coarse:opacity-100 md:opacity-0 md:group-hover:opacity-100"
-        >
-          <Plus className="size-3.5" />
-        </button>
-      )}
+    <div className={cn("px-5 py-5 md:px-6", className)}>
+      <p className="text-[11px] font-semibold tracking-[0.14em] text-muted uppercase">{label}</p>
+      <p className="mt-2 text-3xl font-semibold tracking-tight text-fg tabular-nums md:text-[34px]" style={accent && value ? { color: accent } : undefined}>
+        {value == null ? <span className="text-subtle">—</span> : <Counter value={value} suffix={suffix} />}
+      </p>
+      {hint && <p className="mt-0.5 text-xs text-subtle">{hint}</p>}
     </div>
   );
 }
 
-/** When the lead reached each step, as far as the CRM knows. */
-function stepDate(l: Lead, s: JourneyStep): { at: string | null; note?: string } {
-  if (!s.system_key) return { at: l.step_dates?.[s.id] ?? null };
-  if (s.system_key === "initial_call") return { at: l.first_call_at, note: "First call" };
-  if (s.system_key === "qualified") return { at: l.qualified_at, note: "Qualified" };
-  if (s.system_key === "won") return { at: l.won_at, note: "Signed" };
+function StageColumn({ step, count, rate, active, dim, onClick, index, muted }: { step: JourneyStep; count: number; rate: number | null; active: boolean; dim: boolean; onClick: () => void; index: number; muted?: boolean }) {
+  return (
+    <motion.button
+      initial={{ opacity: 0 }}
+      animate={{ opacity: dim ? 0.45 : 1 }}
+      transition={{ delay: index * 0.03, duration: 0.4 }}
+      onClick={onClick}
+      title={[step.label, step.description].filter(Boolean).join(" · ")}
+      className={cn("group relative w-[132px] shrink-0 px-4 pt-4 pb-4 text-left transition-colors lg:w-auto lg:min-w-0 lg:flex-1", active ? "bg-sunken/70" : "hover:bg-sunken/40")}
+    >
+      <motion.span className="absolute inset-x-0 top-0 h-[3px]" style={{ background: step.color }} initial={false} animate={{ opacity: active ? 1 : muted ? 0.25 : 0.55 }} />
+      <span className="block truncate text-[12px] font-medium text-muted group-hover:text-fg">{step.label}</span>
+      <span className={cn("mt-1.5 block text-2xl font-semibold tracking-tight tabular-nums", muted ? "text-muted" : "text-fg")}><Counter value={count} /></span>
+      <span className="mt-1 block h-4 truncate text-[11px] whitespace-nowrap text-subtle tabular-nums" title={rate != null ? `${rate}% of leads moved on from the step before` : undefined}>
+        {rate != null ? <>→ {rate}%<span className="max-lg:inline lg:hidden"> moved on</span></> : ""}
+      </span>
+    </motion.button>
+  );
+}
+
+/** When the lead reached a step, as far as the CRM knows. */
+function stepDate(l: Lead, s: JourneyStep): string | null {
+  if (!s.system_key) return l.step_dates?.[s.id] ?? null;
+  if (s.system_key === "initial_call") return l.first_call_at;
+  if (s.system_key === "qualified") return l.qualified_at;
+  if (s.system_key === "won") return l.won_at;
   const stage = MEET_STAGE[s.system_key];
-  if (stage) {
-    const m = [...l.meetings].reverse().find((x) => x.stage === stage);
-    return m ? { at: m.at, note: m.status === "completed" ? "Done" : m.status === "scheduled" ? "Booked" : m.status.replace("_", " ") } : { at: null };
-  }
-  return { at: null };
+  return stage ? [...l.meetings].reverse().find((x) => x.stage === stage)?.at ?? null : null;
 }
 
 function LeadRow({ lead: l, steps, index, delay, onOpen, onMove }: { lead: Lead; steps: JourneyStep[]; index: number; delay: number; onOpen: () => void; onMove: () => void }) {
@@ -330,103 +300,81 @@ function LeadRow({ lead: l, steps, index, delay, onOpen, onMove }: { lead: Lead;
   const color = lost ? "#94a3b8" : current?.color ?? "#94a3b8";
   const upcoming = l.meetings.find((m) => m.status === "scheduled" && new Date(m.at) > new Date());
   const days = Math.max(0, Math.floor((Date.now() - new Date(l.since).getTime()) / 86_400_000));
+  const overdue = l.next_task_at && new Date(l.next_task_at) < new Date();
+  const next = upcoming
+    ? { text: `${MEET_LABEL[upcoming.stage] ?? "Meeting"} · ${fmtDateTime(upcoming.at)}`, strong: true }
+    : l.next_task_at
+      ? { text: `Follow-up · ${fmtDateTime(l.next_task_at)}`, strong: false }
+      : l.last_contacted_at
+        ? { text: `Last touch ${ago(l.last_contacted_at)}`, strong: false }
+        : { text: "Not contacted yet", strong: false };
+  const sub = [l.designation, l.company_name].filter(Boolean).join(" · ") || l.city || "—";
+
   return (
     <motion.div
-      layout="position"
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0 }}
-      transition={{ delay, duration: 0.35 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ delay, duration: 0.3 }}
       onClick={onOpen}
-      className="group relative cursor-pointer overflow-hidden rounded-2xl border border-line bg-surface p-3.5 shadow-xs transition hover:border-line-strong hover:shadow-md md:p-4"
+      className="group cursor-pointer px-5 py-4 transition-colors hover:bg-sunken/40 lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1.3fr)_minmax(0,0.8fr)_minmax(0,1fr)_auto] lg:items-center lg:gap-6"
     >
-      <span className="absolute inset-y-0 left-0 w-1" style={{ background: color }} />
-      <div className="grid items-center gap-x-5 gap-y-3 md:grid-cols-[minmax(180px,1.1fr)_minmax(260px,2fr)_minmax(150px,0.9fr)_auto]">
-        {/* Who */}
-        <div className="flex min-w-0 items-center gap-3 pl-1.5">
-          <Avatar name={l.full_name} size={40} hue={210} />
-          <div className="min-w-0">
-            <p className="truncate font-semibold text-fg group-hover:text-accent">{l.full_name}</p>
-            <p className="truncate text-xs text-muted">{[l.designation, l.company_name, l.city].filter(Boolean).join(" · ") || "—"}</p>
-          </div>
+      {/* Lead */}
+      <div className="flex min-w-0 items-center gap-3">
+        <Avatar name={l.full_name} size={36} hue={215} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[15px] font-semibold text-fg group-hover:text-accent">{l.full_name}</p>
+          <p className="truncate text-[13px] text-muted">{sub}</p>
         </div>
-
-        {/* Where in the journey */}
-        <div className="min-w-0">
-          <div className="flex items-center">
-            {steps.map((s, i) => {
-              const passed = !lost && i <= index;
-              const isNow = !lost && i === index;
-              const dt = stepDate(l, s);
-              return (
-                <div key={s.id} className={cn("flex items-center", i < steps.length - 1 && "flex-1")}>
-                  <span className="relative grid place-items-center" title={`${s.label}${dt.at ? ` · ${dt.note ? `${dt.note} ` : ""}${fmtDate(dt.at)}` : ""}`}>
-                    {isNow && <motion.span className="absolute size-5 rounded-full" style={{ background: s.color }} animate={{ scale: [1, 1.9], opacity: [0.45, 0] }} transition={{ repeat: Infinity, duration: 1.8 }} />}
-                    <span
-                      className={cn("relative rounded-full transition-all", isNow ? "size-3.5 ring-[3px] ring-surface" : "size-2.5")}
-                      style={{ background: passed ? s.color : "var(--color-line-strong, #d5dbe5)" }}
-                    />
-                  </span>
-                  {i < steps.length - 1 && <span className="mx-0.5 h-[3px] flex-1 rounded-full" style={{ background: !lost && i < index ? `linear-gradient(90deg, ${s.color}, ${steps[i + 1].color})` : "var(--color-line, #e5e9f0)" }} />}
-                </div>
-              );
-            })}
-          </div>
-          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
-            <span className="font-bold" style={{ color: lost ? undefined : color }}>{lost ? "Lost" : current?.label ?? "—"}</span>
-            <span className="text-muted">{days === 0 ? "since today" : `for ${days} day${days === 1 ? "" : "s"}`}</span>
-            <Milestones lead={l} steps={steps} upTo={index} />
-          </p>
-        </div>
-
-        {/* Who's on it, what's next */}
-        <div className="flex min-w-0 items-center gap-3 md:block md:space-y-1.5">
-          <div className="flex items-center gap-1.5">
-            {l.owner_name ? <Avatar name={l.owner_name} hue={l.owner_hue ?? undefined} size={22} /> : <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[10.5px] font-semibold text-warning">Unassigned</span>}
-            {l.legion_name && <Avatar name={l.legion_name} hue={l.legion_hue ?? undefined} size={22} className="-ml-2.5 ring-2 ring-surface" />}
-            <span className="truncate text-xs text-muted">{[l.owner_name?.split(" ")[0], l.legion_name?.split(" ")[0]].filter(Boolean).join(" + ")}</span>
-            <span className="ml-1"><Temperature value={l.temperature} /></span>
-          </div>
-          <p className="flex items-center gap-1.5 truncate text-xs">
-            <CalendarClock className="size-3.5 shrink-0 text-subtle" />
-            {upcoming ? (
-              <span className="font-semibold text-fg">{label(upcoming.stage)} · {fmtDateTime(upcoming.at)}</span>
-            ) : l.next_task_at ? (
-              <span className={cn(new Date(l.next_task_at) < new Date() ? "font-semibold text-danger" : "text-fg")}>Follow-up {fmtDateTime(l.next_task_at)}</span>
-            ) : l.last_contacted_at ? (
-              <span className="text-muted">Last touch {ago(l.last_contacted_at)}</span>
-            ) : (
-              <span className="text-subtle">Not contacted yet</span>
-            )}
-          </p>
-        </div>
-
-        {/* Actions */}
-        <div className="flex items-center gap-2" onClick={(e) => e.stopPropagation()}>
-          <Button size="sm" variant="soft" icon={<Route className="size-3.5" />} onClick={onMove}>Move</Button>
+        {/* Actions on phones sit on the name row */}
+        <div className="flex items-center gap-1.5 lg:hidden" onClick={(e) => e.stopPropagation()}>
+          <Button size="sm" variant="ghost" icon={<Route className="size-4" />} onClick={onMove} aria-label={`Move ${l.full_name}`}>Move</Button>
           {!l.do_not_contact && l.phone_key && <CallButton size="sm" label="" contact={{ id: l.id, full_name: l.full_name, company_name: l.company_name, phone_key: l.phone_key }} />}
-          <ChevronRight className="hidden size-4 text-subtle md:block" />
         </div>
       </div>
+
+      {/* Stage */}
+      <div className="mt-3 min-w-0 lg:mt-0">
+        <p className="flex items-baseline gap-2 text-[13px]">
+          <span className="inline-flex items-center gap-1.5 font-medium text-fg"><span className="size-2 rounded-full" style={{ background: color }} />{lost ? "Lost" : current?.label ?? "—"}</span>
+          <span className="text-subtle">{days === 0 ? "today" : `${days}d`}</span>
+        </p>
+        <div className="mt-2 flex max-w-[260px] gap-[3px]">
+          {steps.map((s, i) => {
+            const at = stepDate(l, s);
+            return (
+              <span
+                key={s.id}
+                title={`${s.label}${at ? ` · ${fmtDate(at)}` : ""}`}
+                className="h-1 flex-1 rounded-full"
+                style={{ background: !lost && i <= index ? s.color : "var(--color-line, #e5e9f0)", opacity: !lost && i <= index ? (i === index ? 1 : 0.55) : 1 }}
+              />
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Owner */}
+      <div className="mt-3 flex min-w-0 items-center gap-2 text-[13px] lg:mt-0">
+        {l.owner_name ? (
+          <>
+            <Avatar name={l.owner_name} hue={l.owner_hue ?? undefined} size={22} />
+            <span className="truncate text-fg">{l.owner_name.split(" ")[0]}{l.legion_name ? <span className="text-muted"> · {l.legion_name.split(" ")[0]}</span> : null}</span>
+          </>
+        ) : (
+          <span className="text-subtle">Unassigned</span>
+        )}
+        {/* Next step sits beside the owner on phones */}
+        <span className={cn("ml-auto truncate lg:hidden", overdue ? "text-danger" : next.strong ? "text-fg" : "text-muted")}>{next.text}</span>
+      </div>
+
+      {/* Next */}
+      <p className={cn("hidden truncate text-[13px] lg:block", overdue ? "font-medium text-danger" : next.strong ? "font-medium text-fg" : "text-muted")}>{next.text}</p>
+
+      {/* Actions */}
+      <div className="hidden w-[124px] items-center justify-end gap-1.5 lg:flex" onClick={(e) => e.stopPropagation()}>
+        <Button size="sm" variant="ghost" icon={<Route className="size-4" />} onClick={onMove}>Move</Button>
+        {!l.do_not_contact && l.phone_key && <CallButton size="sm" label="" contact={{ id: l.id, full_name: l.full_name, company_name: l.company_name, phone_key: l.phone_key }} />}
+      </div>
     </motion.div>
-  );
-}
-
-function label(stage: string) {
-  return { legion_meet_1: "Meeting 1", legion_meet_2: "Meeting 2", legion_meet_3: "Meeting 3" }[stage] ?? stage;
-}
-
-/** The dates already reached, newest last: "1st call 9 Nov · Qualified 20 Nov · Meeting 1 18 Nov ✓". */
-function Milestones({ lead, steps, upTo }: { lead: Lead; steps: JourneyStep[]; upTo: number }) {
-  const items = steps
-    .slice(0, Math.max(0, upTo + 1))
-    .map((s) => ({ s, ...stepDate(lead, s) }))
-    .filter((x) => x.at)
-    .slice(-3);
-  if (!items.length) return null;
-  return (
-    <span className="hidden min-w-0 truncate text-subtle sm:inline">
-      · {items.map((x) => `${x.s.label} ${fmtDate(x.at)}${x.note === "Done" ? " ✓" : ""}`).join(" · ")}
-    </span>
   );
 }
