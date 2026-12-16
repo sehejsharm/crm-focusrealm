@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import { ArrowRightLeft, CalendarClock, Check, GripVertical, KanbanSquare, Plus, Swords } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Link } from "react-router-dom";
 import { celebrate } from "../../components/motion";
 import { useToast } from "../../components/toast";
@@ -27,6 +27,10 @@ const COLUMN_STYLE: Record<string, string> = {
  * Legion acceptance), enforced by the server.
  */
 export default function Pipeline() {
+  return <BoardView />;
+}
+
+export function BoardView({ switcher }: { switcher?: ReactNode }) {
   const { user } = useAuth();
   const qc = useQueryClient();
   const toast = useToast();
@@ -71,6 +75,7 @@ export default function Pipeline() {
         subtitle={<>Prospect → Qualified → Legion Meet 1 → 2 → 3. <span className="pointer-coarse:hidden">Drag a card to move it</span><span className="hidden pointer-coarse:inline">Tap Move on a card to change its stage</span>, or add someone straight into any column.</>}
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {switcher}
             {user?.role !== "sales_rep" && <Tabs value={scope} onChange={setScope} items={[{ value: "all", label: "Whole team" }, { value: "mine", label: "Mine" }]} />}
             <Button variant="primary" icon={<Plus className="size-4" />} onClick={() => setAdding("prospect")}>Add prospect</Button>
           </div>

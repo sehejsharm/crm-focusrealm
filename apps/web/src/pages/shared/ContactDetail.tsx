@@ -2,11 +2,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import {
   ArrowLeft, Ban, Bot, Building2, CalendarClock, CalendarPlus, Check, CheckCircle2, Copy, Handshake, History, Mail, MapPin,
-  MessageSquare, Pencil, Phone, PhoneCall, Send, Shuffle, Sparkles, Swords, Trophy, UserRound, XCircle,
+  MessageSquare, Pencil, Phone, PhoneCall, Route, Send, Shuffle, Sparkles, Swords, Trophy, UserRound, XCircle,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { CallButton } from "../../components/call";
+import { MoveToStep } from "../../components/journey";
 import { WhatsAppButton } from "../../components/whatsapp";
 import { ScoreRing } from "../../components/charts";
 import { celebrate } from "../../components/motion";
@@ -42,6 +43,7 @@ export default function ContactDetail() {
   const toast = useToast();
   const base = `/${user?.portal}`;
   const [note, setNote] = useState("");
+  const [movingStep, setMovingStep] = useState(false);
   const [modal, setModal] = useState<null | "followup" | "status" | "handoff" | "reassign" | "meeting" | "close" | "edit">(null);
 
   const q = useQuery({ queryKey: ["contact", id], queryFn: () => api.get<any>(`/contacts/${id}`) });
@@ -60,11 +62,6 @@ export default function ContactDetail() {
     onSuccess: () => { setNote(""); refresh(); },
   });
   const completeTask = useMutation({ mutationFn: (tid: string) => api.patch(`/tasks/${tid}`, { status: "done" }), onSuccess: refresh });
-  const moveStage = useMutation({
-    mutationFn: (stage: string) => api.post(`/contacts/${id}/stage`, { stage }),
-    onSuccess: (_r, stage) => { toast({ kind: "success", title: `Moved to ${STAGES.find((s) => s.key === stage)?.label ?? stage}` }); refresh(); },
-    onError: (e) => toast({ kind: "error", title: "Couldn't move", body: (e as Error).message }),
-  });
 
   if (q.isLoading) return <div className="space-y-4"><Skeleton className="h-48" /><Skeleton className="h-96" /></div>;
   if (q.error) return <Empty icon={<UserRound className="size-6" />} title="Can't open this prospect" body={(q.error as Error).message} action={<Button onClick={() => navigate(-1)}>Go back</Button>} />;
@@ -128,18 +125,7 @@ export default function ContactDetail() {
                   <Button size="sm" variant="soft" icon={<Handshake className="size-4" />} onClick={() => setModal("handoff")}>Hand off to Legion</Button>
                 )}
                 {manager && <Button size="sm" icon={<Shuffle className="size-4" />} onClick={() => setModal("reassign")}>Reassign</Button>}
-                {manager && !c.status.startsWith("closed") && (
-                  <Select
-                    aria-label="Move to stage"
-                    value=""
-                    disabled={moveStage.isPending}
-                    onChange={(e) => e.target.value && moveStage.mutate(e.target.value)}
-                    className="h-9 w-40 text-sm"
-                  >
-                    <option value="">Move to…</option>
-                    {STAGES.filter((s) => s.key !== c.stage).map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-                  </Select>
-                )}
+                {(canWork || manager) && <Button size="sm" variant="soft" icon={<Route className="size-4" />} onClick={() => setMovingStep(true)}>Move to step</Button>}
                 {(legionish || manager) && ["qualified", "legion_meet_1", "legion_meet_2", "legion_meet_3"].includes(c.stage) && <Button size="sm" variant="soft" icon={<CalendarPlus className="size-4" />} onClick={() => setModal("meeting")}>Book Legion meeting</Button>}
                 {legionish && ["legion_meet_1", "legion_meet_2", "legion_meet_3"].includes(c.stage) && !c.status.startsWith("closed") && <Button size="sm" variant="success" icon={<Trophy className="size-4" />} onClick={() => setModal("close")}>Close</Button>}
               </div>
@@ -329,6 +315,7 @@ export default function ContactDetail() {
       <ReassignModal open={modal === "reassign"} onClose={() => setModal(null)} contact={c} onDone={refresh} />
       <MeetingModal open={modal === "meeting"} onClose={() => setModal(null)} contact={c} onDone={refresh} />
       <CloseModal open={modal === "close"} onClose={() => setModal(null)} contact={c} onDone={refresh} />
+      <MoveToStep open={movingStep} onClose={() => { setMovingStep(false); refresh(); }} contact={c} />
     </div>
   );
 }

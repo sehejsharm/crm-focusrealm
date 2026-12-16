@@ -7,6 +7,7 @@ import { badRequest, forbidden, notFound, parse, zId, zIsoDate, zPage } from "..
 import { phoneKey } from "../lib/phone.js";
 import { activity, audit } from "../lib/record.js";
 import { todayLocal } from "../lib/time.js";
+import { addStep, deleteStep, journey, listSteps, moveToStep, shiftStep, updateStep } from "../services/journey.js";
 import { countPool, inactivityFlags, poolFacets, previewAllocation, reassignContact, runAllocation } from "../services/allocation.js";
 import {
   attachRecording, recordingsInbox, callDetail, completeRecordingUpload, listCalls, logOutcome, OUTCOMES, recordingPlaybackUrl, recordingUploadTarget,
@@ -270,6 +271,58 @@ api.post("/contacts/:id/status", async (req, res) => {
 api.post("/contacts/:id/stage", async (req, res) => {
   const body = parse(z.object({ stage: z.enum(STAGES), note: z.string().max(2000).optional().nullable() }), req.body);
   res.json({ contact: await moveStage(req.user!, parse(zId, req.params.id), body.stage, body.note) });
+});
+
+// ---------------------------------------------------------- deal journey
+
+api.get("/pipeline/journey", async (req, res) => {
+  const f = parse(
+    z.object({
+      step: z.union([zId, z.literal("lost")]).optional(),
+      q: z.string().max(200).optional(),
+      ownerId: zId.optional(),
+      mine: z.enum(["1", "0"]).optional(),
+      sort: z.enum(["advanced", "recent", "waiting", "name"]).optional(),
+      page: z.coerce.number().int().min(1).max(10000).default(1),
+      pageSize: z.coerce.number().int().min(1).max(100).default(40),
+    }),
+    req.query,
+  );
+  res.json(await journey(req.user!, { ...f, mine: f.mine === "1" }));
+});
+
+api.get("/pipeline/steps", async (_req, res) => res.json({ steps: await listSteps() }));
+
+const StepBody = z.object({
+  label: z.string().trim().min(1).max(60),
+  description: z.string().max(200).optional().nullable(),
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().nullable(),
+});
+
+api.post("/pipeline/steps", requireRole("founder"), async (req, res) => {
+  const body = parse(StepBody.extend({ afterId: zId }), req.body);
+  res.json({ step: await addStep(req.user!, body) });
+});
+
+api.patch("/pipeline/steps/:id", requireRole("founder"), async (req, res) => {
+  const body = parse(StepBody.partial().extend({ color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional() }), req.body);
+  res.json({ step: await updateStep(req.user!, parse(zId, req.params.id), { ...body, description: body.description }) });
+});
+
+api.post("/pipeline/steps/:id/shift", requireRole("founder"), async (req, res) => {
+  const body = parse(z.object({ dir: z.enum(["up", "down"]) }), req.body);
+  await shiftStep(req.user!, parse(zId, req.params.id), body.dir);
+  res.json({ steps: await listSteps() });
+});
+
+api.delete("/pipeline/steps/:id", requireRole("founder"), async (req, res) => {
+  res.json(await deleteStep(req.user!, parse(zId, req.params.id)));
+});
+
+api.post("/contacts/:id/journey", async (req, res) => {
+  const body = parse(z.object({ stepId: z.union([zId, z.literal("lost")]), note: z.string().max(2000).optional().nullable() }), req.body);
+  await moveToStep(req.user!, parse(zId, req.params.id), body.stepId, body.note);
+  res.json({ ok: true });
 });
 
 api.post("/contacts/:id/notes", async (req, res) => {

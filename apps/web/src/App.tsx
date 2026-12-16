@@ -16,7 +16,7 @@ const MyDay = lazy(() => import("./pages/sales/MyDay"));
 const Recordings = lazy(() => import("./pages/sales/Recordings"));
 const Sprint = lazy(() => import("./pages/sales/Sprint"));
 const Prospects = lazy(() => import("./pages/shared/Prospects"));
-const Pipeline = lazy(() => import("./pages/shared/Pipeline"));
+const Pipeline = lazy(() => import("./pages/shared/Journey"));
 const ContactDetail = lazy(() => import("./pages/shared/ContactDetail"));
 const Calls = lazy(() => import("./pages/shared/Calls"));
 const CallDetail = lazy(() => import("./pages/shared/CallDetail"));

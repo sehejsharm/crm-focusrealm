@@ -1,9 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
-import { Contact as ContactIcon, Download, Plus, Search, UploadCloud, Users } from "lucide-react";
+import { Contact as ContactIcon, Download, Plus, Route, Search, UploadCloud, Users } from "lucide-react";
 import { useEffect, useState, type ChangeEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { CallButton } from "../../components/call";
+import { MoveToStep } from "../../components/journey";
 import { useToast } from "../../components/toast";
 import { Avatar, Badge, Button, Card, Empty, Field, Input, Modal, PageHeader, Select, Skeleton, Tabs } from "../../components/ui";
 import { api, qs } from "../../lib/api";
@@ -40,6 +41,8 @@ export default function Prospects({ scope }: { scope: "mine" | "all" }) {
   const [page, setPage] = useState(1);
   const [importing, setImporting] = useState(params.get("import") === "1");
   const [adding, setAdding] = useState(false);
+  // Move any lead to another pipeline step straight from the list (search, then Move).
+  const [moving, setMoving] = useState<Contact | null>(null);
   const base = `/${user?.portal}`;
 
   useEffect(() => {
@@ -195,7 +198,10 @@ export default function Prospects({ scope }: { scope: "mine" | "all" }) {
                           </td>
                         )}
                         <td className="px-4 py-2.5 text-right">
-                          {(scope === "mine" || c.owner_id === user?.id || manager) && <CallButton size="sm" contact={c} />}
+                          <div className="flex items-center justify-end gap-2">
+                            <Button size="sm" variant="soft" icon={<Route className="size-3.5" />} onClick={() => setMoving(c)}>Move</Button>
+                            {(scope === "mine" || c.owner_id === user?.id || manager) && <CallButton size="sm" contact={c} />}
+                          </div>
                         </td>
                       </motion.tr>
                     ))}
@@ -215,6 +221,7 @@ export default function Prospects({ scope }: { scope: "mine" | "all" }) {
                       <span className="mt-1 flex gap-1"><Badge tone={STATUS_TONE[c.status] ?? "neutral"}>{label(c.status)}</Badge></span>
                     </span>
                   </Link>
+                  <Button size="sm" variant="soft" aria-label={`Move ${c.full_name} to another step`} icon={<Route className="size-3.5" />} onClick={() => setMoving(c)}>Move</Button>
                   <CallButton size="sm" contact={c} label="" />
                 </div>
               ))}
@@ -234,6 +241,7 @@ export default function Prospects({ scope }: { scope: "mine" | "all" }) {
 
       <ImportWizard open={importing} onClose={() => { setImporting(false); if (params.get("import")) setParams({}); }} />
       <AddProspect open={adding} onClose={() => setAdding(false)} />
+      <MoveToStep open={!!moving} onClose={() => setMoving(null)} contact={moving} />
     </div>
   );
 }
