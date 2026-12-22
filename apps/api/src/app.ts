@@ -8,6 +8,7 @@ import { assertProductionConfig, env } from "./env.js";
 import { loadUser, requireAuth } from "./lib/auth.js";
 import { background } from "./lib/bus.js";
 import { errorHandler, setupProblem } from "./lib/http.js";
+import { exportSettings } from "./lib/settings-transfer.js";
 import { api } from "./routes/api.js";
 import { authRouter } from "./routes/auth.js";
 import { events } from "./routes/events.js";
@@ -76,6 +77,14 @@ export function createApp() {
       crossOriginEmbedderPolicy: false,
     }),
   );
+
+  // TEMPORARY: see lib/settings-transfer. Everything returned is encrypted.
+  app.get("/api/cron/settings-export", (_req, res) => {
+    const sealed = exportSettings();
+    res.set("Cache-Control", "no-store");
+    if (sealed) res.json(sealed);
+    else res.status(404).json({ error: "Not found" });
+  });
 
   // Nothing runs before the database is ready.
   app.use(async (req, _res, next) => {
