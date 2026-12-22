@@ -1,3 +1,4 @@
+import { BASE } from "../lib/base";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { openGuide } from "../components/guide";
 import { openLogCalls } from "../components/logcalls";
@@ -180,7 +181,7 @@ function UserMenu() {
           <p className="text-xs text-muted">{user.employee_code} · {user.title ?? ROLE_LABEL[user.role]}</p>
         </div>
         <div className="my-1 h-px bg-line" />
-        {meta?.workspaceSignIn && <MenuItem icon={<ArrowLeft className="size-4" />} onClick={() => window.location.assign("/")}>Back to the Workspace</MenuItem>}
+        {BASE && meta?.workspaceSignIn && <MenuItem icon={<ArrowLeft className="size-4" />} onClick={() => window.location.assign("/")}>Back to the Workspace</MenuItem>}
         <MenuItem icon={<Smartphone className="size-4" />} onClick={() => { setOpen(false); navigate("/phone"); }}>Open Phone Link</MenuItem>
         <MenuItem icon={<Settings className="size-4" />} onClick={() => { setOpen(false); navigate("/profile"); }}>My profile & phone</MenuItem>
         <MenuItem icon={<ClipboardCheck className="size-4" />} onClick={() => { setOpen(false); openLogCalls(); }}>Log calls I made</MenuItem>

@@ -1,3 +1,4 @@
+import { BASE } from "../lib/base";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowRight, BrainCircuit, Crown, Eye, EyeOff, KeyRound, PhoneCall, Sparkles, Swords, TrendingUp, UserRound, Users } from "lucide-react";
@@ -145,7 +146,7 @@ export default function Login() {
             <h2 className="text-[30px] font-bold tracking-tight text-fg">Welcome back</h2>
             <p className="mt-1 text-sm text-muted">Sign in with your Focus Realm login ID.</p>
 
-            {meta?.workspaceSignIn && (
+            {BASE && meta?.workspaceSignIn && (
               <div className="mt-6">
                 <a href="/launch/crm" className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-brand-600 text-[15px] font-semibold text-white transition hover:bg-brand-700">
                   Continue with your Workspace login <ArrowRight className="size-4" />
