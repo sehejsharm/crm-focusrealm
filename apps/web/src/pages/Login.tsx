@@ -145,6 +145,15 @@ export default function Login() {
             <h2 className="text-[30px] font-bold tracking-tight text-fg">Welcome back</h2>
             <p className="mt-1 text-sm text-muted">Sign in with your Focus Realm login ID.</p>
 
+            {meta?.workspaceSignIn && (
+              <div className="mt-6">
+                <a href="/launch/crm" className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-brand-600 text-[15px] font-semibold text-white transition hover:bg-brand-700">
+                  Continue with your Workspace login <ArrowRight className="size-4" />
+                </a>
+                <p className="mt-5 text-center text-xs text-muted">or use a CRM password</p>
+              </div>
+            )}
+
             <div className="mt-7 grid grid-cols-3 gap-1.5 rounded-2xl border border-line bg-sunken p-1.5">
               {PORTALS.map((p) => (
                 <button key={p.key} onClick={() => setPortal(p.key)} className={cn("relative flex flex-col items-center gap-1 rounded-xl py-2.5 text-xs font-semibold transition-colors", portal === p.key ? "text-white" : "text-muted hover:text-fg")}>

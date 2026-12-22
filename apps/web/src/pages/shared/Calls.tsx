@@ -1,3 +1,4 @@
+import { withBase } from "../../lib/base";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { Bot, ClipboardCheck, Download, PhoneCall } from "lucide-react";
@@ -43,7 +44,7 @@ export default function Calls() {
         subtitle={`${(q.data?.total ?? 0).toLocaleString("en-IN")} calls · every one with a unique call ID`}
         actions={
           <>
-            {manager && <Button variant="ghost" icon={<Download className="size-4" />} onClick={() => window.location.assign(`/api/export/calls.csv${qs({ from: from ?? new Date(Date.now() - 30 * 86400_000).toISOString(), to })}`)}>Export CSV</Button>}
+            {manager && <Button variant="ghost" icon={<Download className="size-4" />} onClick={() => window.location.assign(withBase(`/api/export/calls.csv${qs({ from: from ?? new Date(Date.now() - 30 * 86400_000).toISOString(), to })}`))}>Export CSV</Button>}
             <Button variant="primary" icon={<ClipboardCheck className="size-4" />} onClick={openLogCalls}>Log calls</Button>
           </>
         }

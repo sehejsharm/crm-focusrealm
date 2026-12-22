@@ -9,6 +9,7 @@ import { useAuth } from "../lib/auth";
 import { cn, duration, localInput, OUTCOMES, phone as fmtPhone } from "../lib/format";
 import { useFastLive, useLive } from "../lib/live";
 import { AUDIO_ACCEPT } from "../lib/audio";
+import { siteAddress } from "../lib/base";
 import { uploadRecording } from "../lib/recording";
 import type { Call } from "../lib/types";
 import { celebrate, PulseRings, Waveform } from "./motion";
@@ -196,7 +197,7 @@ function CallDock({ call, target, mode, minimised, setMinimised, onEnd, onCancel
             {mode === "phone_link" && call.status === "initiated" && (
               <div className="mt-1 max-w-xs space-y-1.5 text-xs text-white/70">
                 <p>
-                  On your phone, open <b className="text-white">{window.location.host}/phone</b> and sign in with the same login.
+                  On your phone, open <b className="text-white">{siteAddress()}/phone</b> and sign in with the same login.
                   The number pops up there: tap it to dial on your SIM.
                 </p>
                 {target.phone_key && (

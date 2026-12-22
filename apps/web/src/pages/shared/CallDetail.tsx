@@ -1,3 +1,4 @@
+import { withBase } from "../../lib/base";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -152,7 +153,7 @@ function RecordingPlayer({ callId }: { callId: string }) {
     try {
       if (!src) {
         const r = await api.get<{ url: string }>(`/calls/${callId}/recording-url`);
-        setSrc(r.url);
+        setSrc(withBase(r.url));
         setTimeout(() => ref.current?.play(), 50);
         return;
       }

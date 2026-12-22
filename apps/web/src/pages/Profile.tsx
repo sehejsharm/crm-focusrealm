@@ -1,3 +1,4 @@
+import { siteAddress } from "../lib/base";
 import { useMutation } from "@tanstack/react-query";
 import { Phone, Smartphone } from "lucide-react";
 import { useState } from "react";
@@ -45,7 +46,7 @@ export default function Profile() {
           <div className="flex-1">
             <p className="font-semibold text-fg">Phone Link</p>
             <p className="mt-1 text-sm text-muted">
-              Open <b>{location.origin}/phone</b> on your mobile and sign in. When you press Call in the CRM, the number appears on your phone — tap to dial, then attach the recording. Add it to your home screen for one-tap access.
+              Open <b>{siteAddress()}/phone</b> on your mobile and sign in. When you press Call in the CRM, the number appears on your phone — tap to dial, then attach the recording. Add it to your home screen for one-tap access.
             </p>
             <p className="mt-2 text-xs text-subtle">Calling mode right now: <b>{meta?.telephonyMode === "bridge" ? "Bridge (auto-recorded)" : meta?.telephonyMode === "demo" ? "Demo" : "Phone Link"}</b></p>
             <Link to="/phone" className="mt-3 inline-block text-sm font-semibold text-accent hover:underline">Open Phone Link here →</Link>
