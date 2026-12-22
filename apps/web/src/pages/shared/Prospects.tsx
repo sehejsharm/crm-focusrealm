@@ -1,3 +1,4 @@
+import { withBase } from "../../lib/base";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { Contact as ContactIcon, Download, Plus, Route, Search, UploadCloud, Users } from "lucide-react";
@@ -79,7 +80,7 @@ export default function Prospects({ scope }: { scope: "mine" | "all" }) {
           <>
             {manager && scope === "all" && (
               <>
-                <Button variant="ghost" icon={<Download className="size-4" />} onClick={() => window.location.assign("/api/export/prospects.csv")}>Export</Button>
+                <Button variant="ghost" icon={<Download className="size-4" />} onClick={() => window.location.assign(withBase("/api/export/prospects.csv"))}>Export</Button>
                 <Button variant="soft" icon={<UploadCloud className="size-4" />} onClick={() => setImporting(true)}>Import Excel / CSV</Button>
               </>
             )}

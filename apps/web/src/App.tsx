@@ -9,6 +9,7 @@ import { Shell } from "./layouts/Shell";
 import { useAuth } from "./lib/auth";
 import { LiveProvider } from "./lib/live";
 import Login from "./pages/Login";
+import Sso from "./pages/Sso";
 
 const Welcome = lazy(() => import("./pages/Welcome"));
 const Profile = lazy(() => import("./pages/Profile"));
@@ -70,6 +71,7 @@ export default function App() {
       <ConfettiHost />
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/sso" element={<Sso />} />
         <Route
           path="/*"
           element={

@@ -122,9 +122,9 @@ export function createApp() {
   app.use("/api", requireAuth, events, exportsRouter, api);
   app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 
-  // Self-hosted: the API also serves the built web app. (On Vercel the CDN does.)
+  // Everywhere but Vercel (whose CDN does it) the API also serves the built web app.
   const web = path.join(env.root, "apps", "web", "dist");
-  if (!env.serverless && existsSync(web)) {
+  if (!env.onVercel && existsSync(web)) {
     app.use(express.static(web, { index: false, maxAge: "1h" }));
     app.get(/^(?!\/api\/).*/, (_req, res) => res.sendFile(path.join(web, "index.html")));
   }

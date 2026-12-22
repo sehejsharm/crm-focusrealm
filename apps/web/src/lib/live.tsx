@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useToast } from "../components/toast";
 import { api } from "./api";
 import { useAuth } from "./auth";
+import { withBase } from "./base";
 import type { Notification } from "./types";
 
 /**
@@ -39,7 +40,7 @@ export function LiveProvider({ children }: { children: ReactNode }) {
       if (type === "notification") {
         qc.invalidateQueries({ queryKey: ["notifications"] });
         const n = data as Notification;
-        if (!location.pathname.startsWith("/phone")) {
+        if (!location.pathname.startsWith(withBase("/phone"))) {
           toast({ kind: n.kind === "coaching" ? "ai" : "notify", title: n.title, body: n.body, action: n.link ? { label: "Open", onClick: () => navigate(n.link!) } : undefined });
         }
       }

@@ -1,3 +1,4 @@
+import { siteAddress, withBase } from "../lib/base";
 import { useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import {
@@ -209,7 +210,7 @@ function OsTabs({ os, setOs }: { os: Os; setOs: (o: Os) => void }) {
 
 function buildSteps(track: Track, user: User): Step[] {
   const first = user.full_name.split(" ")[0];
-  const host = window.location.host;
+  const host = siteAddress();
   const welcome: Step = {
     id: "welcome",
     subtitle: track === "sales" ? "Sales team · 2-minute guide" : "Legion · 2-minute guide",
@@ -475,7 +476,7 @@ function HomeGrid({ caption }: { caption: string }) {
         ))}
         <motion.div initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: "spring", stiffness: 260, damping: 12, delay: 0.3 }} className="relative aspect-square">
           <div className="absolute inset-0 overflow-hidden rounded-[22%] bg-white shadow-lg ring-2 ring-white">
-            <img src="/apple-touch-icon.png" alt="" className="size-full object-cover" />
+            <img src={withBase("/apple-touch-icon.png")} alt="" className="size-full object-cover" />
           </div>
           <motion.span className="absolute inset-0 rounded-[22%] ring-2 ring-white" animate={{ scale: [1, 1.6], opacity: [0.8, 0] }} transition={{ repeat: Infinity, duration: 1.4, delay: 0.8 }} />
           <span className="absolute -bottom-[70%] left-1/2 -translate-x-1/2 text-[0.9em] font-semibold whitespace-nowrap text-white">Focus Realm</span>
@@ -490,7 +491,7 @@ function PageMock() {
   return (
     <div className="absolute inset-0 bg-slate-50 px-[8%] pt-[24%]">
       <div className="flex items-center gap-1.5">
-        <div className="w-[18%] aspect-square overflow-hidden rounded-md"><img src="/apple-touch-icon.png" alt="" className="size-full object-cover" /></div>
+        <div className="w-[18%] aspect-square overflow-hidden rounded-md"><img src={withBase("/apple-touch-icon.png")} alt="" className="size-full object-cover" /></div>
         <div className="space-y-1"><div className="h-1.5 w-12 rounded bg-slate-800 md:w-16" /><div className="h-1 w-8 rounded bg-brand-500" /></div>
       </div>
       <div className="mt-[12%] space-y-1.5">
@@ -519,7 +520,7 @@ function IosHomeScene() {
         {p === 1 && (
           <motion.div initial={{ y: "100%" }} animate={{ y: 0 }} exit={{ y: "100%" }} transition={{ type: "spring", stiffness: 220, damping: 26 }} className="absolute right-0 bottom-0 left-0 h-[62%] rounded-t-[10%] bg-slate-100 p-[6%] shadow-2xl">
             <div className="flex items-center gap-1.5 border-b border-slate-200 pb-[5%]">
-              <div className="w-[14%] aspect-square overflow-hidden rounded-md"><img src="/apple-touch-icon.png" alt="" className="size-full" /></div>
+              <div className="w-[14%] aspect-square overflow-hidden rounded-md"><img src={withBase("/apple-touch-icon.png")} alt="" className="size-full" /></div>
               <span className="font-semibold">Focus Realm CRM</span>
             </div>
             <div className="mt-[4%] space-y-0.5 rounded-lg bg-white">
@@ -563,7 +564,7 @@ function AndroidHomeScene() {
             <motion.div initial={{ scale: 0.85 }} animate={{ scale: 1 }} className="w-[82%] rounded-xl bg-white p-[7%] shadow-2xl">
               <p className="font-semibold">Add to Home screen</p>
               <div className="mt-[8%] flex items-center gap-1.5">
-                <div className="w-[22%] aspect-square overflow-hidden rounded-md"><img src="/apple-touch-icon.png" alt="" className="size-full" /></div>
+                <div className="w-[22%] aspect-square overflow-hidden rounded-md"><img src={withBase("/apple-touch-icon.png")} alt="" className="size-full" /></div>
                 <span className="border-b border-brand-500 pb-0.5">Focus Realm</span>
               </div>
               <div className="mt-[10%] flex justify-end gap-3 font-semibold text-brand-600"><span>Cancel</span><motion.span animate={{ scale: [1, 1, 0.9, 1] }} transition={{ delay: 0.8, duration: 0.4 }}>Add</motion.span></div>

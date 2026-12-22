@@ -7,6 +7,7 @@ import {
   clearSessionCookie, hashPassword, portalOf, setSessionCookie, signSession, USER_COLUMNS, verifyPassword, type AuthUser,
 } from "../lib/auth.js";
 import { badRequest, HttpError, parse } from "../lib/http.js";
+import { firstUse, readLaunch } from "../lib/launch.js";
 import { audit } from "../lib/record.js";
 import { activeModel, aiConfigured } from "../services/analysis.js";
 import { emailConfigured } from "../services/email.js";
@@ -66,6 +67,34 @@ authRouter.post("/login", async (req, res) => {
   await audit({ id: user.id, label: user.full_name }, "auth.login", "user", user.id, { ip: req.ip });
   const { password_hash: _ph, ...safe } = user;
   res.json({ user: present(safe as AuthUser) });
+});
+
+/**
+ * Opened from the Workspace: a signed launch ticket stands in for the password.
+ * The CRM still decides who has access and what they can do; the ticket only
+ * says who they are.
+ */
+authRouter.post("/sso", async (req, res) => {
+  const { launch } = parse(z.object({ launch: z.string().min(1).max(4000) }), req.body);
+  if (!env.hubSecret) throw new HttpError(403, "Opening the CRM from the Workspace isn't set up here. Sign in with your CRM password.");
+  const person = readLaunch(launch, env.hubSecret);
+  if (!person || !firstUse(launch)) throw new HttpError(401, "That link has expired. Open the CRM from the Workspace again.");
+
+  const user = await db.maybe<AuthUser>(`select ${USER_COLUMNS} from crm_users where upper(employee_code) = upper($1)`, [person.employeeCode]);
+  if (!user) throw new HttpError(403, `${person.employeeCode} doesn't have a CRM login yet. Ask a founder to add you in People & Access.`);
+  if (user.status !== "active") throw new HttpError(403, user.status === "offboarded" ? "This account has been offboarded" : "This account is inactive — talk to your sales head");
+
+  // Someone who never replaced their one-time password doesn't need one now:
+  // the Workspace vouches for them, so the one-time password is switched off.
+  const u = await db.one<AuthUser>(
+    `update crm_users set last_login_at = now(), last_active_at = now(), login_count = login_count + 1,
+       password_hash = case when must_change_password then null else password_hash end, must_change_password = false
+     where id = $1 returning ${USER_COLUMNS}`,
+    [user.id],
+  );
+  setSessionCookie(res, signSession(u));
+  await audit({ id: u.id, label: u.full_name }, "auth.login", "user", u.id, { ip: req.ip, via: "workspace" });
+  res.json({ user: present(u) });
 });
 
 const sameSecret = (a: string, b: string) =>
@@ -197,6 +226,8 @@ authRouter.get("/meta", async (_req, res) => {
     // No founder yet: the sign-in page offers first-run setup instead.
     setupNeeded: await noFounderYet(),
     setupEnabled: Boolean(env.setupCode),
+    // Served on the Focus Realm website: offer the Workspace sign-in.
+    workspaceSignIn: Boolean(env.hubSecret),
     database: env.databaseUrl ? "postgres" : "embedded",
   });
 });

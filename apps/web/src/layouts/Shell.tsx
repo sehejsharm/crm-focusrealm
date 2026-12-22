@@ -1,8 +1,9 @@
+import { BASE } from "../lib/base";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { openGuide } from "../components/guide";
 import { openLogCalls } from "../components/logcalls";
 import { AnimatePresence, motion } from "motion/react";
-import {
+import { ArrowLeft,
   Bell, BrainCircuit, CalendarCheck, ChartNoAxesCombined, ClipboardList, Contact, Crown, Database, FileText, Gauge, Handshake,
   KanbanSquare, LayoutDashboard, ListTodo, LogOut, Menu, Mic, Moon, PhoneCall, ScrollText, Search, Settings, Shield, Shuffle,
   Smartphone, Sparkles, Sun, Swords, Target, Users, X, Zap, GraduationCap, ClipboardCheck } from "lucide-react";
@@ -161,7 +162,7 @@ function Notifications() {
 }
 
 function UserMenu() {
-  const { user, logout } = useAuth();
+  const { user, meta, logout } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   if (!user) return null;
@@ -180,6 +181,7 @@ function UserMenu() {
           <p className="text-xs text-muted">{user.employee_code} · {user.title ?? ROLE_LABEL[user.role]}</p>
         </div>
         <div className="my-1 h-px bg-line" />
+        {BASE && meta?.workspaceSignIn && <MenuItem icon={<ArrowLeft className="size-4" />} onClick={() => window.location.assign("/")}>Back to the Workspace</MenuItem>}
         <MenuItem icon={<Smartphone className="size-4" />} onClick={() => { setOpen(false); navigate("/phone"); }}>Open Phone Link</MenuItem>
         <MenuItem icon={<Settings className="size-4" />} onClick={() => { setOpen(false); navigate("/profile"); }}>My profile & phone</MenuItem>
         <MenuItem icon={<ClipboardCheck className="size-4" />} onClick={() => { setOpen(false); openLogCalls(); }}>Log calls I made</MenuItem>

@@ -1,5 +1,7 @@
 /** Thin fetch wrapper: JSON in/out, session cookie, readable errors. */
 
+import { BASE } from "./base";
+
 export class ApiError extends Error {
   constructor(public status: number, message: string, public details?: unknown) {
     super(message);
@@ -10,7 +12,7 @@ async function request<T>(method: string, url: string, body?: unknown, init?: Re
   const isForm = typeof FormData !== "undefined" && body instanceof FormData;
   let res: Response;
   try {
-    res = await fetch(`/api${url}`, {
+    res = await fetch(`${BASE}/api${url}`, {
       method,
       credentials: "include",
       headers: body && !isForm ? { "Content-Type": "application/json" } : undefined,

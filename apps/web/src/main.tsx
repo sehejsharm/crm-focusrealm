@@ -8,6 +8,7 @@ import { ToastProvider } from "./components/toast";
 import "./index.css";
 import { ApiError } from "./lib/api";
 import { AuthProvider } from "./lib/auth";
+import { BASE } from "./lib/base";
 import { ThemeProvider } from "./lib/theme";
 
 const qc = new QueryClient({
@@ -26,7 +27,7 @@ createRoot(document.getElementById("root")!).render(
       <QueryClientProvider client={qc}>
         <ThemeProvider>
           <ToastProvider>
-            <BrowserRouter>
+            <BrowserRouter basename={BASE || "/"}>
               <AuthProvider>
                 <App />
               </AuthProvider>

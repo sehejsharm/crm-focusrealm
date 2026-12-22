@@ -1,3 +1,4 @@
+import { withBase } from "../../lib/base";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import Papa from "papaparse";
@@ -366,7 +367,7 @@ function AllocateNow() {
           ) : (
             <p className="rounded-xl bg-warning-soft px-3 py-2 text-xs text-fg">
               Everyone already has {d.settings.maxActive} active prospects, the most allowed. Switch on the morning top-up below so new ones flow in as they work through their lists
-              {founder ? <> — or <a href="/founder/settings?tab=allocation" className="font-semibold text-accent hover:underline">raise the limit</a>.</> : "."}
+              {founder ? <> — or <a href={withBase("/founder/settings?tab=allocation")} className="font-semibold text-accent hover:underline">raise the limit</a>.</> : "."}
             </p>
           )}
         </>

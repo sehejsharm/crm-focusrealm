@@ -37,6 +37,8 @@ export interface Meta {
   setupNeeded: boolean;
   /** SETUP_CODE is configured on the server. */
   setupEnabled: boolean;
+  /** Served on the Focus Realm website, where the Workspace login opens the CRM too. */
+  workspaceSignIn?: boolean;
 }
 
 export type Stage = "prospect" | "qualified" | "legion_meet_1" | "legion_meet_2" | "legion_meet_3";

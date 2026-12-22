@@ -47,7 +47,12 @@ function aiProvider(): "anthropic" | "gemini" | "" {
 const root = findRoot();
 const isProd = str("NODE_ENV") === "production";
 /** Running as a Vercel serverless function (no long-lived process). */
-const serverless = Boolean(process.env.VERCEL);
+const onVercel = Boolean(process.env.VERCEL);
+/**
+ * No process that keeps running between requests: Vercel, or a container host
+ * that pauses the CPU between them (Google Cloud Run; set ON_DEMAND_HOST=true).
+ */
+const serverless = onVercel || bool("ON_DEMAND_HOST");
 
 // Cloudflare R2 (S3-compatible). The endpoint is derived from the account ID
 // unless given — set R2_ENDPOINT for an EU-jurisdiction bucket
@@ -65,6 +70,7 @@ const r2Configured = Boolean(r2.endpoint && r2.accessKeyId && r2.secretAccessKey
 export const env = {
   isProd,
   serverless,
+  onVercel,
   root,
   port: num("PORT", 4000),
   /** Public address of the CRM, used in emails, login links and webhooks. */
@@ -144,6 +150,12 @@ export const env = {
 
   // HR console integration. The same value as CRM secret on the HR side.
   hrWebhookSecret: str("HR_WEBHOOK_SECRET"),
+
+  /**
+   * The single Focus Realm website: people signed in to the Workspace open the
+   * CRM without a second login. Shared with the Workspace; empty = off.
+   */
+  hubSecret: str("FOCUS_REALM_HUB_SECRET"),
 
   /** Bearer token for /api/cron/* when an external scheduler drives the jobs. */
   cronSecret: str("CRON_SECRET"),
