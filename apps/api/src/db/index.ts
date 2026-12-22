@@ -49,6 +49,9 @@ async function postgresDriver(): Promise<Driver> {
     idleTimeoutMillis: env.serverless ? 5_000 : 30_000,
     ssl: needsSsl ? { rejectUnauthorized: false } : undefined,
   });
+  // The database closing an idle connection is normal; unhandled, it would stop
+  // the whole server. The pool opens a new connection for the next query.
+  pool.on("error", (e) => console.warn(`[db] idle connection closed: ${e.message}`));
 
   const wrap = (c: pg.Pool | pg.PoolClient): Queryable => ({
     async query(sql, params) {
