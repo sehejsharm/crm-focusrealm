@@ -2,11 +2,12 @@ import { BASE } from "../lib/base";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { openGuide } from "../components/guide";
 import { openLogCalls } from "../components/logcalls";
+import { openLogOutreach } from "../components/outreach";
 import { AnimatePresence, motion } from "motion/react";
 import { ArrowLeft,
   Bell, BrainCircuit, CalendarCheck, ChartNoAxesCombined, ClipboardList, Contact, Crown, Database, FileText, Gauge, Handshake,
   KanbanSquare, LayoutDashboard, ListTodo, LogOut, Menu, Mic, Moon, PhoneCall, ScrollText, Search, Settings, Shield, Shuffle,
-  Smartphone, Sparkles, Sun, Swords, Target, Users, X, Zap, GraduationCap, ClipboardCheck } from "lucide-react";
+  Smartphone, Sparkles, Sun, Swords, Target, Users, X, Zap, GraduationCap, ClipboardCheck, Send } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, useLocation, useNavigate, useOutlet } from "react-router-dom";
 import { BrandTile } from "../components/brand";
@@ -39,6 +40,7 @@ export function navFor(role: Role): { portal: string; title: string; items: NavI
         { to: "/founder/team", label: "Team Pulse", icon: Users },
         { to: "/founder/intelligence", label: "Call Intelligence", icon: BrainCircuit },
         { to: "/founder/reports", label: "Daily Reports", icon: FileText },
+        { to: "/founder/outreach", label: "GTM Metrics", icon: Send },
         { to: "/founder/calls", label: "All Calls", icon: PhoneCall, section: "Operate" },
         { to: "/founder/database", label: "Database & Import", icon: Database },
         { to: "/founder/allocation", label: "Allocation", icon: Shuffle },
@@ -62,6 +64,7 @@ export function navFor(role: Role): { portal: string; title: string; items: NavI
         { to: "/legion/team", label: "Sales Team Work", icon: Users, section: "Sales team" },
         { to: "/legion/calls", label: "Calls", icon: PhoneCall },
         { to: "/legion/reports", label: "Daily Reports", icon: FileText },
+        { to: "/legion/outreach", label: "GTM Metrics", icon: Send },
         { to: "/legion/tasks", label: "Tasks", icon: ListTodo },
       ],
     };
@@ -74,6 +77,7 @@ export function navFor(role: Role): { portal: string; title: string; items: NavI
     { to: "/sales/follow-ups", label: "Follow-ups", icon: ClipboardList },
     { to: "/sales/calls", label: "My Calls", icon: PhoneCall },
     { to: "/sales/recordings", label: "Upload Recordings", icon: Mic },
+    { to: "/sales/outreach", label: "My Outreach", icon: Send },
     { to: "/sales/coaching", label: "AI Coaching", icon: Sparkles },
   ];
   if (role === "sales_head") {
@@ -185,6 +189,7 @@ function UserMenu() {
         <MenuItem icon={<Smartphone className="size-4" />} onClick={() => { setOpen(false); navigate("/phone"); }}>Open Phone Link</MenuItem>
         <MenuItem icon={<Settings className="size-4" />} onClick={() => { setOpen(false); navigate("/profile"); }}>My profile & phone</MenuItem>
         <MenuItem icon={<ClipboardCheck className="size-4" />} onClick={() => { setOpen(false); openLogCalls(); }}>Log calls I made</MenuItem>
+        <MenuItem icon={<Send className="size-4" />} onClick={() => { setOpen(false); openLogOutreach(); }}>Log emails & messages</MenuItem>
         <MenuItem icon={<GraduationCap className="size-4" />} onClick={() => { setOpen(false); openGuide(); }}>How to use the CRM</MenuItem>
         <MenuItem icon={<LogOut className="size-4" />} onClick={async () => { await logout(); navigate("/login"); }}>Sign out</MenuItem>
       </Popover>

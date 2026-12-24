@@ -7,6 +7,7 @@ import { badRequest, forbidden, notFound, parse, zId, zIsoDate, zPage } from "..
 import { phoneKey } from "../lib/phone.js";
 import { activity, audit } from "../lib/record.js";
 import { todayLocal } from "../lib/time.js";
+import { logDay as logOutreachDay, myDay as myOutreachDay, summary as outreachSummary } from "../services/outreach.js";
 import { addStep, deleteStep, journey, listSteps, moveToStep, shiftStep, updateStep } from "../services/journey.js";
 import { countPool, inactivityFlags, poolFacets, previewAllocation, reassignContact, runAllocation } from "../services/allocation.js";
 import {
@@ -444,6 +445,26 @@ api.get("/calls", async (req, res) => {
     req.query,
   );
   res.json(await listCalls(req.user!, f));
+});
+
+// ------------------------------------------------- outreach (GTM metrics)
+
+const Day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const Count = z.number().int().min(0).max(5000);
+
+api.get("/outreach/day", async (req, res) => {
+  const f = parse(z.object({ day: Day.optional() }), req.query);
+  res.json(await myOutreachDay(req.user!, f.day));
+});
+
+api.put("/outreach/day", async (req, res) => {
+  const body = parse(z.object({ day: Day.optional().nullable(), email: Count.optional(), linkedin: Count.optional(), whatsapp: Count.optional(), note: z.string().max(1000).optional().nullable() }), req.body);
+  res.json(await logOutreachDay(req.user!, body));
+});
+
+api.get("/outreach/summary", async (req, res) => {
+  const f = parse(z.object({ from: Day, to: Day }), req.query);
+  res.json(await outreachSummary(req.user!, f));
 });
 
 api.get("/calls/by-person", async (req, res) => {

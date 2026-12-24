@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ReactNode } from "react";
 import { GuideGate } from "./components/guide";
 import { LogCallsHost } from "./components/logcalls";
+import { LogOutreachHost } from "./components/outreach";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { BrandLoader } from "./components/brand";
 import { CallProvider } from "./components/call";
@@ -21,6 +22,7 @@ const Prospects = lazy(() => import("./pages/shared/Prospects"));
 const Pipeline = lazy(() => import("./pages/shared/Journey"));
 const ContactDetail = lazy(() => import("./pages/shared/ContactDetail"));
 const Calls = lazy(() => import("./pages/shared/Calls"));
+const Outreach = lazy(() => import("./pages/shared/Outreach"));
 const CallDetail = lazy(() => import("./pages/shared/CallDetail"));
 const Tasks = lazy(() => import("./pages/shared/Tasks"));
 const Coaching = lazy(() => import("./pages/shared/Coaching"));
@@ -52,7 +54,7 @@ function PortalGuard({ portal, children }: { portal: "sales" | "legion" | "found
   const loc = useLocation();
   if (user && user.portal !== portal) {
     const rest = loc.pathname.replace(/^\/(sales|legion|founder)/, "");
-    const shared = /^\/(contacts|calls|reports|pipeline|team)(\/|$)/.test(rest);
+    const shared = /^\/(contacts|calls|reports|pipeline|team|outreach)(\/|$)/.test(rest);
     return <Navigate to={`/${user.portal}${shared ? rest : ""}`} replace />;
   }
   return <>{children}</>;
@@ -94,6 +96,7 @@ export default function App() {
                     </Routes>
                     <GuideGate />
                     <LogCallsHost />
+                    <LogOutreachHost />
                   </Suspense>
                 </CallProvider>
               </LiveProvider>
@@ -115,6 +118,7 @@ function Shared() {
       <Route path="reports" element={<Reports />} />
       <Route path="reports/:id" element={<ReportDetail />} />
       <Route path="team" element={<Team />} />
+      <Route path="outreach" element={<Outreach />} />
     </>
   );
 }

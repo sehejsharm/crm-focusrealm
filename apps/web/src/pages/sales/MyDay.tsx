@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
-import { AlarmClock, ArrowRight, ClipboardCheck, Flame, Medal, Mic, PhoneCall, PhoneIncoming, Rocket, Sparkles, Timer, Trophy, Zap } from "lucide-react";
+import { AlarmClock, ArrowRight, ClipboardCheck, Flame, Send, Medal, Mic, PhoneCall, PhoneIncoming, Rocket, Sparkles, Timer, Trophy, Zap } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { CallButton } from "../../components/call";
 import { openLogCalls } from "../../components/logcalls";
+import { openLogOutreach } from "../../components/outreach";
 import { ScoreRing, Stat } from "../../components/charts";
 import { Aurora, Counter } from "../../components/motion";
 import { Avatar, Badge, Card, CardHeader, Empty, Skeleton, Stagger, staggerItem } from "../../components/ui";
@@ -51,6 +52,9 @@ export default function MyDay() {
             </Link>
             <button type="button" onClick={openLogCalls} className="mt-5 ml-2 inline-flex items-center gap-2 rounded-2xl bg-white/15 px-4 py-3 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/25 active:scale-[0.98]">
               <ClipboardCheck className="size-4" /> Log calls I made
+            </button>
+            <button type="button" onClick={openLogOutreach} className="mt-5 ml-2 inline-flex items-center gap-2 rounded-2xl bg-white/15 px-4 py-3 text-sm font-semibold text-white ring-1 ring-white/25 transition hover:bg-white/25 active:scale-[0.98]">
+              <Send className="size-4" /> Log emails & messages
             </button>
           </div>
           <div className="relative mx-auto md:mx-0">
