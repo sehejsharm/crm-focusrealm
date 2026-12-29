@@ -99,3 +99,18 @@ test("a first visit skips the password change and retires the one-time password"
   // A password someone chose themselves keeps working.
   assert.equal((await post("login", { login: "FR-0001", password: "one-time-password" })).status, 200);
 });
+
+test("the Workspace can ask who has an active login, and that question signs nobody in", async () => {
+  const ask = async (sub: string) => {
+    const res = await post("access", { ticket: ticket({ app: "crm-access", sub }) });
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get("set-cookie"), null);
+    return ((await res.json()) as any).access;
+  };
+  assert.equal(await ask("fr-0016"), true);
+  assert.equal(await ask("FR-0017"), false); // offboarded
+  assert.equal(await ask("FR-9999"), false); // never added
+  assert.equal((await post("access", { ticket: ticket() })).status, 401);
+  assert.equal((await post("access", { ticket: ticket({ app: "crm-access" }, "wrong-secret") })).status, 401);
+  assert.equal((await sso(ticket({ app: "crm-access" }))).status, 401);
+});

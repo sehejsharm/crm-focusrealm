@@ -18,8 +18,12 @@ export interface Launch {
 const sameText = (a: string, b: string) =>
   timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
 
-/** The person a ticket names, or null unless it is a genuine, current ticket for the CRM. */
-export function readLaunch(ticket: string, secret: string, now = Math.floor(Date.now() / 1000)): Launch | null {
+/**
+ * The person a ticket names, or null unless it is a genuine, current ticket for
+ * this use: "crm" signs someone in, "crm-access" only asks whether they have a
+ * login. Neither works in place of the other.
+ */
+export function readLaunch(ticket: string, secret: string, use: "crm" | "crm-access" = "crm", now = Math.floor(Date.now() / 1000)): Launch | null {
   if (!secret) return null;
   const [body, sig, extra] = ticket.split(".");
   if (!body || !sig || extra !== undefined) return null;
@@ -30,7 +34,7 @@ export function readLaunch(ticket: string, secret: string, now = Math.floor(Date
   } catch {
     return null;
   }
-  if (!p || p.v !== 1 || p.app !== "crm" || typeof p.sub !== "string" || !p.sub) return null;
+  if (!p || p.v !== 1 || p.app !== use || typeof p.sub !== "string" || !p.sub) return null;
   if (typeof p.iat !== "number" || typeof p.exp !== "number") return null;
   if (p.exp <= now || p.iat > now + 30 || p.exp - p.iat > MAX_TICKET_SECONDS) return null;
   return { employeeCode: p.sub, name: typeof p.name === "string" ? p.name : p.sub };
