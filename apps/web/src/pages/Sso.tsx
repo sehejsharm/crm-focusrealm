@@ -22,7 +22,10 @@ export default function Sso() {
     window.history.replaceState(window.history.state, "", window.location.pathname);
     api
       .post<{ user: User }>("/auth/sso", { launch })
-      .then((r) => {
+      .then(async (r) => {
+        // The "who am I" check the app starts with was sent before the sign-in. If it answers
+        // later, its "nobody" would undo this and show the login page: drop it first.
+        await qc.cancelQueries({ queryKey: ["me"] });
         qc.removeQueries({ predicate: (q) => !["me", "meta"].includes(String(q.queryKey[0])) });
         setUser(r.user);
         navigate(`/${r.user.portal}`, { replace: true });
