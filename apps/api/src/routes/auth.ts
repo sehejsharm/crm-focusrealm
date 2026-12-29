@@ -97,6 +97,18 @@ authRouter.post("/sso", async (req, res) => {
   res.json({ user: present(u) });
 });
 
+/**
+ * The Workspace asks whether to show someone the CRM: yes for anyone with an
+ * active login here, whatever their department. Signs nobody in.
+ */
+authRouter.post("/access", async (req, res) => {
+  const { ticket } = parse(z.object({ ticket: z.string().min(1).max(4000) }), req.body);
+  const person = readLaunch(ticket, env.hubSecret, "crm-access");
+  if (!person) throw new HttpError(401, "That request isn't from the Workspace.");
+  const user = await db.maybe(`select 1 from crm_users where upper(employee_code) = upper($1) and status = 'active'`, [person.employeeCode]);
+  res.set("Cache-Control", "no-store").json({ access: Boolean(user) });
+});
+
 const sameSecret = (a: string, b: string) =>
   timingSafeEqual(createHash("sha256").update(a).digest(), createHash("sha256").update(b).digest());
 
