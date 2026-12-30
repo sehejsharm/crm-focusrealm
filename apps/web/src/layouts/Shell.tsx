@@ -1,15 +1,15 @@
-import { BASE } from "../lib/base";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { openGuide } from "../components/guide";
 import { openLogCalls } from "../components/logcalls";
 import { openLogOutreach } from "../components/outreach";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft,
+import {
   Bell, BrainCircuit, CalendarCheck, ChartNoAxesCombined, ClipboardList, Contact, Crown, Database, FileText, Gauge, Handshake,
   KanbanSquare, LayoutDashboard, ListTodo, LogOut, Menu, Mic, Moon, PhoneCall, ScrollText, Search, Settings, Shield, Shuffle,
   Smartphone, Sparkles, Sun, Swords, Target, Users, X, Zap, GraduationCap, ClipboardCheck, Send } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { NavLink, useLocation, useNavigate, useOutlet } from "react-router-dom";
+import { AppLinks, AppSwitcher } from "../components/apps";
 import { BrandTile } from "../components/brand";
 import { CommandPalette } from "../components/command";
 import { Beam } from "../components/motion";
@@ -166,7 +166,7 @@ function Notifications() {
 }
 
 function UserMenu() {
-  const { user, meta, logout } = useAuth();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   if (!user) return null;
@@ -185,7 +185,6 @@ function UserMenu() {
           <p className="text-xs text-muted">{user.employee_code} · {user.title ?? ROLE_LABEL[user.role]}</p>
         </div>
         <div className="my-1 h-px bg-line" />
-        {BASE && meta?.workspaceSignIn && <MenuItem icon={<ArrowLeft className="size-4" />} onClick={() => window.location.assign("/")}>Back to the Workspace</MenuItem>}
         <MenuItem icon={<Smartphone className="size-4" />} onClick={() => { setOpen(false); navigate("/phone"); }}>Open Phone Link</MenuItem>
         <MenuItem icon={<Settings className="size-4" />} onClick={() => { setOpen(false); navigate("/profile"); }}>My profile & phone</MenuItem>
         <MenuItem icon={<ClipboardCheck className="size-4" />} onClick={() => { setOpen(false); openLogCalls(); }}>Log calls I made</MenuItem>
@@ -350,6 +349,7 @@ export function Shell() {
           <p className="mt-1 text-[11.5px] leading-relaxed text-muted">Open <b>/phone</b> on your mobile — numbers you call appear there to dial and record.</p>
         </div>
       )}
+      <AppLinks />
     </div>
   );
 
@@ -381,13 +381,14 @@ export function Shell() {
             <button onClick={() => setMobile(true)} className="grid size-10 shrink-0 place-items-center rounded-xl text-muted hover:bg-surface-hover lg:hidden" aria-label="Open menu">
               <Menu className="size-5" />
             </button>
+            <AppSwitcher />
             <button
               onClick={() => setCmd(true)}
               className="group flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-xl border border-line bg-surface/80 px-3 text-left text-sm text-subtle shadow-xs transition hover:border-line-strong sm:max-w-md"
             >
               <Search className="size-4 shrink-0 transition-transform group-hover:scale-110 group-hover:text-accent" />
               <span className="truncate"><span className="sm:hidden">Search…</span><span className="hidden sm:inline">Search prospects, calls, people…</span></span>
-              <span className="ml-auto hidden sm:block"><Kbd>⌘ K</Kbd></span>
+              <span className="ml-auto hidden shrink-0 whitespace-nowrap md:block"><Kbd>⌘ K</Kbd></span>
             </button>
             <div className="ml-auto flex items-center gap-1">
               <span className={cn("mr-2 hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold sm:flex", live ? "bg-success-soft text-success" : "bg-sunken text-subtle")} title={live ? "Live updates on" : "Reconnecting…"}>
