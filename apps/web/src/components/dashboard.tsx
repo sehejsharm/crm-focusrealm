@@ -18,6 +18,9 @@ export interface FloorPerson {
   last_call_at: string | null;
   report_grade: string | null;
   report_id: string | null;
+  /** Using the CRM right now (decided by the server). */
+  online?: boolean;
+  last_active_at?: string | null;
 }
 
 /**
@@ -31,28 +34,30 @@ export function LiveFloor({ people, base, dark }: { people: FloorPerson[]; base:
     <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
       {reps.map((p, i) => {
         const pct = Math.min(100, Math.round((p.calls / Math.max(1, p.daily_call_target)) * 100));
-        const idle = !p.on_call && (!p.last_call_at || Date.now() - new Date(p.last_call_at).getTime() > 90 * 60_000);
+        const online = Boolean(p.online || p.on_call);
         return (
           <motion.div key={p.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}>
             <Link
               to={`${base}/team`}
               className={cn(
                 "flex items-center gap-3 rounded-2xl p-3 transition",
-                dark ? "bg-white/10 ring-1 ring-white/15 hover:bg-white/15" : "bg-surface ring-1 ring-line hover:ring-brand-300",
+                dark ? "bg-white/10 ring-1 ring-white/15 hover:bg-white/15" : online ? "bg-emerald-50/60 ring-1 ring-emerald-300 hover:ring-emerald-400 dark:bg-emerald-500/10 dark:ring-emerald-700" : "bg-surface ring-1 ring-line hover:ring-brand-300",
               )}
             >
               <span className="relative">
                 {p.on_call && <span className="absolute -inset-1 animate-ping rounded-full bg-emerald-400/40" />}
-                <Avatar name={p.full_name} hue={p.avatar_hue} size={38} className={cn("relative", p.on_call && "ring-2 ring-emerald-400")} />
+                <Avatar name={p.full_name} hue={p.avatar_hue} size={38} online={online} className={cn("relative", p.on_call && "ring-2 ring-emerald-400")} />
               </span>
               <span className="min-w-0 flex-1">
                 <span className={cn("flex items-center gap-1.5 truncate text-[13px] font-semibold", dark ? "text-white" : "text-fg")}>
                   {p.full_name.split(" ")[0]}
                   {p.on_call ? (
                     <span className="flex items-center gap-1 rounded-full bg-emerald-400/20 px-1.5 py-px text-[10px] font-bold text-emerald-500"><Phone className="size-2.5" /> on a call</span>
-                  ) : idle ? (
-                    <span className={cn("text-[10px] font-semibold", dark ? "text-white/50" : "text-subtle")}>idle</span>
-                  ) : null}
+                  ) : online ? (
+                    <span className="rounded-full bg-emerald-500/15 px-1.5 py-px text-[10px] font-bold text-emerald-600 dark:text-emerald-400">Online</span>
+                  ) : (
+                    <span className={cn("text-[10px] font-medium", dark ? "text-white/50" : "text-subtle")}>{lastSeen(p.last_active_at)}</span>
+                  )}
                 </span>
                 <span className={cn("mt-1 block h-1.5 overflow-hidden rounded-full", dark ? "bg-white/15" : "bg-sunken")}>
                   <motion.span
@@ -72,6 +77,49 @@ export function LiveFloor({ people, base, dark }: { people: FloorPerson[]; base:
           </motion.div>
         );
       })}
+    </div>
+  );
+}
+
+/** "Offline", or when they were last in the CRM: "seen 20m ago", "seen yesterday". */
+export function lastSeen(at?: string | null) {
+  if (!at) return "Offline";
+  const min = Math.floor((Date.now() - new Date(at).getTime()) / 60_000);
+  if (min < 60) return `Seen ${Math.max(1, min)}m ago`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `Seen ${h}h ago`;
+  return h < 48 ? "Seen yesterday" : `Seen ${Math.floor(h / 24)}d ago`;
+}
+
+export interface PresencePerson {
+  id: string;
+  full_name: string;
+  role: string;
+  title: string | null;
+  avatar_hue: number;
+  last_active_at: string | null;
+  online: boolean;
+}
+
+/** A compact row of people with a green dot for whoever is in the CRM right now. */
+export function PresenceRow({ people }: { people: PresencePerson[] }) {
+  if (!people.length) return null;
+  return (
+    <div className="flex flex-wrap gap-2">
+      {people.map((p) => (
+        <span
+          key={p.id}
+          title={p.online ? `${p.full_name} is in the CRM now` : `${p.full_name} · ${lastSeen(p.last_active_at).toLowerCase()}`}
+          className={cn(
+            "flex items-center gap-2 rounded-full py-1 pr-3 pl-1 text-[12.5px] ring-1 transition",
+            p.online ? "bg-emerald-50/60 ring-emerald-300 dark:bg-emerald-500/10 dark:ring-emerald-700" : "bg-surface ring-line",
+          )}
+        >
+          <Avatar name={p.full_name} hue={p.avatar_hue} size={26} online={p.online} />
+          <span className="font-semibold text-fg">{p.full_name.split(" ")[0]}</span>
+          <span className={cn("text-[11px]", p.online ? "font-semibold text-emerald-600 dark:text-emerald-400" : "text-subtle")}>{p.online ? "Online" : lastSeen(p.last_active_at)}</span>
+        </span>
+      ))}
     </div>
   );
 }

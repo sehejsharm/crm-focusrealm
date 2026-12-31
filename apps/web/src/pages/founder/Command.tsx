@@ -7,7 +7,7 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { AreaChart, BarList, Funnel, Stat } from "../../components/charts";
-import { Agenda, AttentionList, LiveFloor, type AttentionItem } from "../../components/dashboard";
+import { Agenda, AttentionList, LiveFloor, PresenceRow, type AttentionItem, type PresencePerson } from "../../components/dashboard";
 import { Aurora, Counter } from "../../components/motion";
 import { Avatar, Badge, Card, CardHeader, Skeleton } from "../../components/ui";
 import { api } from "../../lib/api";
@@ -99,8 +99,19 @@ export default function Command() {
           <p className="mb-2 flex items-center gap-2 text-[11px] font-bold tracking-[0.18em] text-white/60 uppercase">
             <span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-400 opacity-75" /><span className="relative inline-flex size-2 rounded-full bg-emerald-400" /></span>
             Live floor
+            {team.data && (
+              <span className="ml-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-bold tracking-normal text-emerald-600 normal-case dark:text-emerald-400">
+                {(team.data.presence ?? []).filter((p: PresencePerson) => p.online).length} online now
+              </span>
+            )}
           </p>
           {team.data ? <LiveFloor people={people} base="/founder" /> : <Skeleton className="h-16 bg-white/10" />}
+          {team.data && (team.data.presence ?? []).some((p: PresencePerson) => p.role === "legion") && (
+            <div className="mt-4">
+              <p className="mb-2 text-[11px] font-bold tracking-[0.18em] text-white/60 uppercase">Legion</p>
+              <PresenceRow people={(team.data.presence as PresencePerson[]).filter((p) => p.role === "legion")} />
+            </div>
+          )}
         </div>
       </motion.section>
 

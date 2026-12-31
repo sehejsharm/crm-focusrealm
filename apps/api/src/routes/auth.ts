@@ -163,6 +163,9 @@ authRouter.post("/setup", async (req, res) => {
 });
 
 authRouter.post("/logout", async (req, res) => {
+  if (req.user) {
+    await db.query(`update crm_users set last_active_at = now() - interval '4 minutes' where id = $1`, [req.user.id]).catch(() => {});
+  }
   clearSessionCookie(res);
   res.json({ ok: true });
 });

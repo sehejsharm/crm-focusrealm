@@ -113,7 +113,7 @@ export async function loadUser(req: Request, _res: Response, next: NextFunction)
     if (user && user.status === "active" && user.token_version === claims.tv) {
       req.user = user;
       // Cheap presence signal for "who's online" and inactivity flags.
-      db.query("update crm_users set last_active_at = now() where id = $1 and (last_active_at is null or last_active_at < now() - interval '2 minutes')", [user.id]).catch(() => {});
+      db.query("update crm_users set last_active_at = now() where id = $1 and (last_active_at is null or last_active_at < now() - interval '1 minute')", [user.id]).catch(() => {});
     }
   } catch {
     // Expired or tampered token: treat as signed out.

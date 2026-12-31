@@ -87,11 +87,19 @@ export async function dailySeries(userId: string | null, days: number) {
   });
 }
 
+/**
+ * Online = used the CRM in the last few minutes. An open CRM page checks in
+ * every few seconds and the server records it at most once a minute, so this
+ * stays accurate without counting someone who closed the tab long ago.
+ */
+const ONLINE_MINUTES = 3;
+
 /** Team pulse for sales heads, founders and Legion: everyone's day at a glance. */
 export async function teamDashboard(date = todayLocal()) {
   const { from, to } = dayBounds(date);
   const people = await db.many(
     `select u.id, u.full_name, u.employee_code, u.role, u.title, u.avatar_hue, u.daily_call_target, u.last_active_at, u.status, u.source,
+       coalesce(u.last_active_at > now() - interval '${ONLINE_MINUTES} minutes', false) as online,
        count(k.id)::int as calls,
        count(k.id) filter (where k.outcome in ${connectedList})::int as connected,
        coalesce(sum(k.duration_sec) filter (where k.outcome in ${connectedList}), 0)::int as talk_sec,
@@ -118,7 +126,14 @@ export async function teamDashboard(date = todayLocal()) {
      from crm_activities a left join crm_users u on u.id = a.user_id left join crm_contacts c on c.id = a.contact_id
      order by a.created_at desc limit 40`,
   );
-  return { date, people, totals, feed, series: await dailySeries(null, 14) };
+  // Everyone on the sales team and Legion, and whether they're in the CRM right now.
+  const presence = await db.many(
+    `select u.id, u.full_name, u.role, u.title, u.avatar_hue, u.last_active_at,
+       coalesce(u.last_active_at > now() - interval '${ONLINE_MINUTES} minutes', false) as online
+     from crm_users u where u.role in ('sales_rep','sales_head','legion') and u.status = 'active'
+     order by online desc, u.last_active_at desc nulls last, u.full_name`,
+  );
+  return { date, people, totals, feed, presence, series: await dailySeries(null, 14) };
 }
 
 /** Founder command centre: funnel, conversion, bottlenecks, intelligence. */

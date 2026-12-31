@@ -17,7 +17,7 @@ export default function Team() {
   const q = useQuery({ queryKey: ["team", date], queryFn: () => api.get<any>(`/dashboard/team?date=${date}`), refetchInterval: 30_000 });
   const d = q.data;
   const base = `/${user?.portal}`;
-  const online = (t: string | null) => Boolean(t && Date.now() - new Date(t).getTime() < 10 * 60_000);
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -43,7 +43,7 @@ export default function Team() {
               <div key={p.id} className="rounded-2xl border border-line p-3">
                 <div className="flex items-center gap-3">
                   <span className="w-5 shrink-0 text-center text-sm">{["🥇", "🥈", "🥉"][i] ?? <span className="text-subtle">{i + 1}</span>}</span>
-                  <Avatar name={p.full_name} hue={p.avatar_hue} size={34} online={online(p.last_active_at)} />
+                  <Avatar name={p.full_name} hue={p.avatar_hue} size={34} online={Boolean(p.online)} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold text-fg">{p.full_name}</p>
                     <p className="truncate text-[11px] text-muted">{p.last_call_at ? `last call ${ago(p.last_call_at)}` : "no calls yet"} · {p.active_prospects} active</p>
@@ -72,7 +72,7 @@ export default function Team() {
                     <td className="px-3 py-2.5">
                       <div className="flex items-center gap-3">
                         <span className="w-5 text-center text-sm">{["🥇", "🥈", "🥉"][i] ?? <span className="text-subtle">{i + 1}</span>}</span>
-                        <Avatar name={p.full_name} hue={p.avatar_hue} size={34} online={online(p.last_active_at)} />
+                        <Avatar name={p.full_name} hue={p.avatar_hue} size={34} online={Boolean(p.online)} />
                         <div className="min-w-0">
                           <p className="truncate font-semibold text-fg">{p.full_name}</p>
                           <p className="truncate text-[11px] text-muted">{p.last_call_at ? `last call ${ago(p.last_call_at)}` : "no calls yet"} · {p.active_prospects} active{p.source === "hr" ? " · via HR" : ""}</p>
