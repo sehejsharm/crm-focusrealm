@@ -8,9 +8,11 @@ export const exportsRouter = Router();
 const manager = requireRole("founder", "sales_head");
 const MAX_ROWS = 20000;
 
-function cell(v: unknown) {
+export function cell(v: unknown) {
   if (v == null) return "";
-  const s = v instanceof Date ? v.toISOString() : typeof v === "object" ? JSON.stringify(v) : String(v);
+  let s = v instanceof Date ? v.toISOString() : typeof v === "object" ? JSON.stringify(v) : String(v);
+  // A spreadsheet runs text that starts like a formula, and names come from imported files. Phone numbers are fine.
+  if (typeof v === "string" && /^[=@\t\r]|^[+-](?![\d\s().-]*$)/.test(s)) s = `'${s}`;
   return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

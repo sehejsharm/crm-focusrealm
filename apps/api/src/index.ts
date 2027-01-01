@@ -4,6 +4,9 @@ import { env } from "./env.js";
 import { startWorker, stopWorker } from "./services/jobs.js";
 import { startScheduler } from "./services/scheduler.js";
 
+// A background task that fails is logged; it must not take the whole CRM down with it.
+process.on("unhandledRejection", (e) => console.error("[api] background failure", e));
+
 /** Long-running server: local development and self-hosting (Render, Railway, a VM…). */
 async function main() {
   await ensureReady();

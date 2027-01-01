@@ -476,12 +476,18 @@ export async function logManualCalls(user: AuthUser, input: ManualCallInput) {
   if (Number.isNaN(at.getTime())) throw badRequest("That date isn't right");
   if (at.getTime() > Date.now() + 5 * 60_000) throw badRequest("Calls can't be logged in the future");
   if (at.getTime() < Date.now() - 8 * 86_400_000) throw badRequest("Log calls from the last 7 days");
-  const logged: { callId: string; contactId: string }[] = [];
-  for (const [i, e] of input.entries.entries()) {
+  // Check everyone first: refusing halfway would leave some calls logged, and trying again would log those twice.
+  const contacts = [];
+  for (const e of input.entries) {
     const c = await getContactRow(e.contactId);
     if (user.role !== "founder" && user.role !== "sales_head" && !canWork(user, c)) {
       throw forbidden(`${c.full_name} isn't one of your prospects`);
     }
+    contacts.push(c);
+  }
+  const logged: { callId: string; contactId: string }[] = [];
+  for (const [i, e] of input.entries.entries()) {
+    const c = contacts[i];
     // A minute apart, in the order they were picked, so the list keeps that order.
     const when = new Date(at.getTime() - (input.entries.length - 1 - i) * 60_000);
     const code = await nextCallCode();

@@ -51,6 +51,16 @@ async function claim() {
   );
 }
 
+/** Jobs cut off mid-run go back on the queue, unless they have used up their attempts: one that kills the server must not do so forever. */
+export async function reclaimAbandoned() {
+  await db.query(
+    `update crm_jobs set status = case when attempts >= max_attempts then 'failed' else 'queued' end,
+       finished_at = case when attempts >= max_attempts then now() else null end,
+       last_error = case when attempts >= max_attempts then 'Cut off mid-run each time it was tried' else last_error end
+     where status = 'running' and locked_at < now() - interval '10 minutes'`,
+  );
+}
+
 async function runOne(): Promise<boolean> {
   const job = await claim();
   if (!job) return false;
@@ -115,7 +125,7 @@ export function drain(opts: { budgetMs: number; concurrency: number }) {
   if (draining) return draining;
   draining = (async () => {
     // A serverless invocation can be cut off mid-job; reclaim abandoned ones.
-    await db.query(`update crm_jobs set status = 'queued' where status = 'running' and locked_at < now() - interval '10 minutes'`);
+    await reclaimAbandoned();
     const until = Date.now() + opts.budgetMs;
     let ran = 0;
     const worker = async () => {
@@ -141,7 +151,7 @@ export function startWorker(opts: { concurrency?: number } = {}) {
   concurrency = opts.concurrency ?? 1;
   stopped = false;
   // Jobs abandoned mid-run by a crash go back on the queue.
-  db.query(`update crm_jobs set status = 'queued' where status = 'running' and locked_at < now() - interval '10 minutes'`).catch(() => {});
+  reclaimAbandoned().catch(() => {});
   timer = setInterval(() => void tick(), 2000);
   void tick();
 }

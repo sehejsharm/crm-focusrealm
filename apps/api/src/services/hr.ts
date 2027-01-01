@@ -74,7 +74,7 @@ async function roleFor(d: z.infer<typeof EmployeeData>): Promise<Role> {
   if (d.crmRole) return d.crmRole;
   const s = await getSetting("hr");
   const title = (d.title ?? "").toLowerCase();
-  return s.headKeywords.some((k) => new RegExp(`\\b${k.toLowerCase()}\\b`).test(title)) ? "sales_head" : "sales_rep";
+  return s.headKeywords.some((k) => new RegExp(`\\b${k.toLowerCase().replace(/[.*+?^${}()|[\]\\-]/g, "\\$&")}\\b`).test(title)) ? "sales_head" : "sales_rep";
 }
 
 function loginPayload(u: { employee_code: string; email: string | null; role: string }) {

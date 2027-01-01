@@ -107,16 +107,18 @@ export function clearSessionCookie(res: Response) {
 export async function loadUser(req: Request, _res: Response, next: NextFunction) {
   const token = req.cookies?.[COOKIE] ?? bearer(req);
   if (!token) return next();
+  let claims: { sub: string; tv: number };
   try {
-    const claims = jwt.verify(token, env.jwtSecret, { issuer: "focus-realm-crm" }) as { sub: string; tv: number };
-    const user = await db.maybe<AuthUser>(`select ${USER_COLUMNS} from crm_users where id = $1`, [claims.sub]);
-    if (user && user.status === "active" && user.token_version === claims.tv) {
-      req.user = user;
-      // Cheap presence signal for "who's online" and inactivity flags.
-      db.query("update crm_users set last_active_at = now() where id = $1 and (last_active_at is null or last_active_at < now() - interval '1 minute')", [user.id]).catch(() => {});
-    }
+    claims = jwt.verify(token, env.jwtSecret, { issuer: "focus-realm-crm" }) as typeof claims;
   } catch {
-    // Expired or tampered token: treat as signed out.
+    return next(); // Expired or tampered token: treat as signed out.
+  }
+  // A database error here is passed on, never read as "signed out": that would send everyone to the sign-in page.
+  const user = await db.maybe<AuthUser>(`select ${USER_COLUMNS} from crm_users where id = $1`, [claims.sub]);
+  if (user && user.status === "active" && user.token_version === claims.tv) {
+    req.user = user;
+    // Cheap presence signal for "who's online" and inactivity flags.
+    db.query("update crm_users set last_active_at = now() where id = $1 and (last_active_at is null or last_active_at < now() - interval '1 minute')", [user.id]).catch(() => {});
   }
   next();
 }

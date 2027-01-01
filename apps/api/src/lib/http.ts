@@ -41,6 +41,21 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     res.status(409).json({ error: "That conflicts with an existing record" });
     return;
   }
+  // Text that isn't a date, number or id reached the database.
+  if (pgCode && ["22P02", "22003", "22007", "22008"].includes(pgCode)) {
+    res.status(400).json({ error: "One of the values isn't valid" });
+    return;
+  }
+  if (pgCode === "LIMIT_FILE_SIZE") {
+    res.status(413).json({ error: "That file is too large" });
+    return;
+  }
+  // Errors the request parsers raise about the request itself (broken JSON, too large).
+  const status = (err as { status?: number })?.status;
+  if (typeof status === "number" && status >= 400 && status < 500) {
+    res.status(status).json({ error: status === 413 ? "That request is too large" : "That request couldn't be read" });
+    return;
+  }
   console.error("[api] unhandled error", err);
   res.status(500).json({ error: setupProblem(err) ?? "Something went wrong on our side" });
 }
