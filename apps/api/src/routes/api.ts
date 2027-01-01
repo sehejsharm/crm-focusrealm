@@ -1,5 +1,6 @@
 import { Router } from "express";
 import multer from "multer";
+import { pipeline } from "node:stream/promises";
 import { z } from "zod";
 import { db } from "../db/index.js";
 import { hashPassword, isManager, nextLoginId, requireRole, temporaryPassword, USER_COLUMNS } from "../lib/auth.js";
@@ -96,6 +97,9 @@ api.patch("/users/:id", manager, async (req, res) => {
   );
   if (req.user!.role !== "founder" && (body.role || body.status)) throw forbidden("Only founders change roles or access");
   if (id === req.user!.id && (body.role || body.status)) throw badRequest("You can't change your own role or access");
+  if (req.user!.role !== "founder" && (await db.maybe(`select 1 from crm_users where id = $1 and role = 'founder'`, [id]))) {
+    throw forbidden("Only founders can change a founder's details");
+  }
   const u = await db.maybe(
     `update crm_users set role = coalesce($2, role), status = coalesce($3, status), title = coalesce($4, title), phone = coalesce($5, phone),
        email = coalesce($6, email), daily_call_target = coalesce($7, daily_call_target), max_active_prospects = coalesce($8, max_active_prospects),
@@ -556,7 +560,8 @@ api.get("/calls/:id/recording", async (req, res) => {
   res.setHeader("Content-Type", obj.mime);
   if (obj.size) res.setHeader("Content-Length", String(obj.size));
   res.setHeader("Cache-Control", "private, no-store");
-  obj.stream.pipe(res);
+  // pipeline, not pipe: storage dropping the connection halfway ends this download, not the whole server.
+  await pipeline(obj.stream, res).catch((e) => console.warn(`[recording] download ended early: ${(e as Error).message}`));
 });
 
 api.post("/calls/:id/analyze", manager, async (req, res) => {
